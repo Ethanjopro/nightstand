@@ -13,8 +13,10 @@ import NightstandScenes
 extension NightActivityAttributes {
     /// The ship's voyage, lighting to arrival. Clamped, because `ClosedRange` traps when inverted
     /// and a final update can carry a `voyageEnd` earlier than `litAt` (the night ended early).
+    /// At least a second long, since `ProgressView(timerInterval:)` needs a non-empty range
+    /// (`TimerWipe` does the same).
     func voyage(for state: ContentState) -> ClosedRange<Date> {
-        litAt...max(litAt, state.voyageEnd)
+        litAt...max(state.voyageEnd, litAt.addingTimeInterval(1))
     }
 
     /// The painting for a given lamp. `clock` and `caption` default to the full Lock Screen scene.

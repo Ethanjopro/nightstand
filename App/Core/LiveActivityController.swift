@@ -60,12 +60,10 @@ final class LiveActivityController: LiveActivityControlling {
     }
 
     func end(final content: NightActivityAttributes.ContentState?) async {
-        let now = Date()
+        // With a final scene (the ship's arrival), leave it up for a few minutes. Without one
+        // (a reset), there is nothing to linger on.
+        let policy: ActivityUIDismissalPolicy = content == nil ? .immediate : .after(Date().addingTimeInterval(arrivalLinger))
         for activity in Activity<NightActivityAttributes>.activities {
-            // Waking up (or close to it): leave the arrived scene up for a few minutes.
-            // The player ending the night early, or a reset: nothing to linger on.
-            let nearWake = now >= activity.attributes.window.end.addingTimeInterval(-GameConstants.wakeGrace)
-            let policy: ActivityUIDismissalPolicy = (content != nil && nearWake) ? .after(now.addingTimeInterval(arrivalLinger)) : .immediate
             await activity.end(content.map { ActivityContent(state: $0, staleDate: nil) }, dismissalPolicy: policy)
         }
     }
