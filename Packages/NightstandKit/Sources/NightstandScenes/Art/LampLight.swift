@@ -23,8 +23,8 @@ struct LampLight: View {
     static let waterline: CGFloat = 5
     /// Upper and lower edge angles below the horizontal (degrees). The upper edge is kept
     /// shallow enough to pass beneath the clock in the Lock Screen band.
-    static let upper: Double = 21.5
-    static let lower: Double = 41
+    static let upper: Double = 24
+    static let lower: Double = 43
 
     var body: some View {
         ZStack(alignment: .topLeading) {

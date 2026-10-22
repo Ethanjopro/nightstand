@@ -5,7 +5,8 @@ import NightstandScenes
 
 // Renders every scene to PNG so the art can be reviewed without a simulator:
 //   swift run SceneRenderer [output-dir] [group ...]
-// Groups: night lamps waiting morning diorama glyph icon (default: all).
+// Groups: audit night lamps waiting morning diorama glyph icon (default: all), plus "probe"
+// (live caption formats and the .still/.animated paths, for spot checks).
 // Night scenes are rendered twice: full colour, and through .standByNightMode() ("-red").
 
 @MainActor
@@ -26,7 +27,7 @@ func main() {
     var args = Array(CommandLine.arguments.dropFirst())
     let outPath = args.first.map { $0.hasPrefix("/") || $0.hasPrefix(".") ? $0 : "../../renders" } ?? "../../renders"
     if let first = args.first, first == outPath { args.removeFirst() }
-    let groups = Set(args.isEmpty ? ["night", "lamps", "waiting", "morning", "diorama", "glyph", "icon"] : args)
+    let groups = Set(args.isEmpty ? ["audit", "night", "lamps", "waiting", "morning", "diorama", "glyph", "icon"] : args)
     let out = URL(fileURLWithPath: outPath, isDirectory: true)
     try? FileManager.default.createDirectory(at: out, withIntermediateDirectories: true)
     func file(_ name: String) -> URL { out.appendingPathComponent(name + ".png") }
@@ -127,6 +128,31 @@ func main() {
         }
         render(LighthouseGlyph(lamp: .steady).foregroundStyle(.white).frame(width: 28, height: 28).background(Color.black).standByNightMode(),
                size: CGSize(width: 28, height: 28), scale: 6, to: file("glyph-red"))
+    }
+    if groups.contains("audit") {
+        print(NightContrastAudit.report())
+    }
+    if groups.contains("probe") {
+        // What the live (system-updated) caption formats look like.
+        let lit = Date().addingTimeInterval(-11_525)  // 3h 12m 5s ago
+        let day = lit..<lit.addingTimeInterval(86400)
+        let offset: SystemFormatStyle.DateOffset = .offset(to: lit, allowedFields: [.hour, .minute], maxFieldCount: 2, sign: .never)
+        let timer: SystemFormatStyle.Timer = .timer(countingUpIn: day, showsHours: true, maxFieldCount: 2, maxPrecision: .seconds(60))
+        let now = TimeDataSource<Date>.currentDate
+        let a: Text = Text(now, format: offset)
+        let b: Text = Text(now, format: timer)
+        let c: Text = Text(timerInterval: lit...lit.addingTimeInterval(86400), countsDown: false)
+        let d: Text = Text(lit, style: .relative)
+        let probe = VStack(alignment: .leading) { a; b; c; d; SceneCaptionText(.litSince(lit)) }
+        render(probe.font(.system(size: 16, weight: .medium, design: .rounded)).foregroundStyle(.white).padding().background(Color.black),
+               size: CGSize(width: 360, height: 180), to: file("probe-caption"))
+        render(NightSceneView(NightSceneConfiguration(world: .lighthouse(ships: 9), lamp: .steady, voyage: start...wake, wake: wake,
+                                                      clock: .live, caption: .litSince(start), rendering: .still)),
+               size: lockScreen, to: file("probe-still"))
+        render(NightSceneView(NightSceneConfiguration(world: .lighthouse(ships: 9), lamp: .steady, voyage: start...wake, wake: wake,
+                                                      at: start.addingTimeInterval(3 * 3600), clock: .fixed(start.addingTimeInterval(3 * 3600)),
+                                                      caption: .litSince(start), rendering: .animated)),
+               size: lockScreen, to: file("probe-animated"))
     }
     if groups.contains("icon") {
         render(AppIconArt(), size: CGSize(width: 1024, height: 1024), scale: 1, opaque: true, to: file("icon-1024"))

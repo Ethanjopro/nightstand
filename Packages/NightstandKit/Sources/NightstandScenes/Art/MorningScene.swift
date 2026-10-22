@@ -80,6 +80,16 @@ struct MorningCanvas: View {
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.description(configuration))
+    }
+
+    static func description(_ c: MorningSceneConfiguration) -> Text {
+        switch c.outcome {
+        case .clearNight, .briefGlance: Text("Sunrise over the lighthouse. The \(c.shipName) is tied up in the harbor.")
+        case .lateArrival: Text("Sunrise over the lighthouse. The \(c.shipName) is still coming in.")
+        case .waitedOffshore: Text("Sunrise over the lighthouse. The \(c.shipName) rides at anchor offshore.")
+        }
     }
 
     static func only(_ ids: Set<String>, of world: WorldSnapshot) -> WorldSnapshot {

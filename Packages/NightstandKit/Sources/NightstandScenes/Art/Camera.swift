@@ -53,8 +53,8 @@ extension SceneCamera {
             let scale = h * 0.375 / 100
             return SceneCamera(size: size, scale: scale, origin: CGPoint(x: w * 0.78, y: h * 0.715))
         }
-        let scale = min(w / 400, h * 0.26 / 100)
-        return SceneCamera(size: size, scale: scale, origin: CGPoint(x: w * 0.64, y: h * 0.70))
+        let scale = min(w / 340, h * 0.3 / 100)
+        return SceneCamera(size: size, scale: scale, origin: CGPoint(x: w * 0.74, y: h * 0.64))
     }
 
     /// The world as a little diorama: harbor, lighthouse and village all in frame, from a

@@ -48,46 +48,60 @@ struct NightCanvas: View {
         let lamp = configuration.lamp
 
         ZStack(alignment: .topLeading) {
-            Color.black
-            SkyLayer(palette: palette, camera: cam)
-            dawnGlow(cam)
-            if moves {
-                TimelineView(.animation(minimumInterval: 1 / 15)) { ctx in
-                    StarsLayer(color: palette.stars!, camera: cam, avoid: [type.bounds],
-                               twinkle: ctx.date.timeIntervalSinceReferenceDate / 9)
+            ZStack(alignment: .topLeading) {
+                Color.black
+                SkyLayer(palette: palette, camera: cam)
+                dawnGlow(cam)
+                if moves {
+                    TimelineView(.animation(minimumInterval: 1 / 15)) { ctx in
+                        StarsLayer(color: palette.stars!, camera: cam, avoid: [type.bounds],
+                                   twinkle: ctx.date.timeIntervalSinceReferenceDate / 9, maxCount: cam.isWide ? 26 : 14)
+                    }
+                } else {
+                    StarsLayer(color: palette.stars!, camera: cam, avoid: [type.bounds], maxCount: cam.isWide ? 26 : 14)
                 }
-            } else {
-                StarsLayer(color: palette.stars!, camera: cam, avoid: [type.bounds])
-            }
-            if moves {
-                TimelineView(.animation(minimumInterval: 1 / 20)) { ctx in
-                    SeaLayer(palette: palette, camera: cam, drift: Self.drift(ctx.date))
+                if moves {
+                    TimelineView(.animation(minimumInterval: 1 / 20)) { ctx in
+                        SeaLayer(palette: palette, camera: cam, drift: Self.drift(ctx.date))
+                    }
+                } else {
+                    SeaLayer(palette: palette, camera: cam)
                 }
-            } else {
-                SeaLayer(palette: palette, camera: cam)
-            }
-            PaintingView(Self.far(waiting: waiting), palette: palette, camera: cam)
-            PaintingView(world.cove, palette: palette, camera: cam)
-            if moves {
-                TimelineView(.animation(minimumInterval: 1 / 20)) { ctx in
-                    LampLight(lamp: lamp, palette: palette, camera: cam,
-                              sweep: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 18) / 18)
+                PaintingView(Self.far(waiting: waiting), palette: palette, camera: cam)
+                PaintingView(world.cove, palette: palette, camera: cam)
+                if moves {
+                    TimelineView(.animation(minimumInterval: 1 / 20)) { ctx in
+                        LampLight(lamp: lamp, palette: palette, camera: cam,
+                                  sweep: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 18) / 18)
+                    }
+                } else {
+                    LampLight(lamp: lamp, palette: palette, camera: cam)
                 }
-            } else {
-                LampLight(lamp: lamp, palette: palette, camera: cam)
+                PaintingView(world.back, palette: palette, camera: cam)
+                PaintingView(world.land, palette: palette, camera: cam)
+                PaintingView(Lighthouse.painting(lamp: lamp, palette: palette), palette: palette, camera: cam)
+                PaintingView(world.harbor, palette: palette, camera: cam)
+                voyage(cam, moves: moves)
+                PaintingView(world.front, palette: palette, camera: cam)
+                GlowLayer(spots: world.glows + waitingGlows, palette: palette, camera: cam)
+                Self.vignette(cam)
             }
-            PaintingView(world.back, palette: palette, camera: cam)
-            PaintingView(world.land, palette: palette, camera: cam)
-            PaintingView(Lighthouse.painting(lamp: lamp, palette: palette), palette: palette, camera: cam)
-            PaintingView(world.harbor, palette: palette, camera: cam)
-            voyage(cam, moves: moves)
-            PaintingView(world.front, palette: palette, camera: cam)
-            GlowLayer(spots: world.glows + waitingGlows, palette: palette, camera: cam)
-            Self.vignette(cam)
+            // The painting is described once; the clock and caption read as themselves.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(Self.description(configuration))
             typeBlock(type)
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .clipped()
+    }
+
+    static func description(_ c: NightSceneConfiguration) -> Text {
+        switch c.lamp {
+        case .steady: Text("The lighthouse at night, its lamp burning steady")
+        case .flicker: Text("The lighthouse at night, its lamp flickering")
+        case .dim: Text("The lighthouse at night, its lamp burning low")
+        case .dark: Text("The lighthouse at night, its lamp out for now")
+        }
     }
 
     /// The sea and rocks dissolve into black at the bottom edge, so the painting floats in the

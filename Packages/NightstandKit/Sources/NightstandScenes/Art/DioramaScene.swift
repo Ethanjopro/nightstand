@@ -62,6 +62,18 @@ struct DioramaCanvas: View {
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .clipped()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Self.description(configuration))
+    }
+
+    static func description(_ c: DioramaConfiguration) -> Text {
+        let when: String = switch c.sky {
+        case .day: "by day"
+        case .dusk: "at dusk"
+        case .night: "at night"
+        case .dawn: "at dawn"
+        }
+        return Text("The lighthouse \(when). \(c.world.stage.title).")
     }
 
     static func bay(_ waiting: Painting) -> Painting {

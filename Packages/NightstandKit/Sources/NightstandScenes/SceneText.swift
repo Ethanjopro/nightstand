@@ -34,12 +34,11 @@ public struct SceneCaptionText: View {
             if let at {
                 Text("Lamp lit \(Self.duration(at.timeIntervalSince(date)))")
             } else {
-                // Live: "Lamp lit 3:12:05" style timer, maintained by the system.
-                HStack(spacing: 4) {
-                    Text("Lamp lit")
-                    Text(timerInterval: date...date.addingTimeInterval(24 * 3600), countsDown: false)
-                        .monospacedDigit()
-                }
+                // Live, maintained by the system: "Lamp lit 3 hr, 12 min". The relative style
+                // moves once a minute after the first hour, where a timer ("3:12:05") would tick
+                // every second all night and show dashes on the Always-On display.
+                Text("Lamp lit \(Text(date, style: .relative))")
+                    .monospacedDigit()
             }
         }
     }

@@ -54,6 +54,8 @@ struct StarsLayer: View {
         // Sparse: roughly one star per 2,600 pt² of sky at Lock Screen scale.
         let count = Int(min(CGFloat(maxCount), max(8, (w * skyBottom) / 2600 * (160 / max(camera.size.height, 160)) * 1.0)))
         let base = max(0.55, camera.size.height / 160 * 0.62)
+        let (wedge, _) = LampLight.wedge(upper: LampLight.upper - 3, lower: LampLight.lower + 9, length: 1)
+        let beam = wedge.applying(camera.transform)
         var placed = 0
         var attempts = 0
         while placed < count && attempts < 400 {
@@ -65,9 +67,11 @@ struct StarsLayer: View {
             let p = CGPoint(x: x, y: y)
             if x < camera.margin * 0.6 || x > w - camera.margin * 0.6 || y < camera.margin * 0.5 { continue }
             if avoid.contains(where: { $0.insetBy(dx: -6, dy: -6).contains(p) }) { continue }
-            // Keep clear of the lighthouse and its glow.
+            // Keep clear of the lighthouse, its glow and its beam (a star inside the light would
+            // read as a speck of dust, not a star).
             let lamp = camera.point(Geo.lamp)
             if abs(x - lamp.x) < camera.scale * 34 && y > lamp.y - camera.scale * 40 { continue }
+            if beam.contains(p) { continue }
             groups[placed % 3].addEllipse(in: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
             placed += 1
         }

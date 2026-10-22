@@ -50,7 +50,8 @@ extension ScenePalette {
         case .skin: skin
         case .bunting(let i): bunting[i % bunting.count]
         case .ink: self.ink
-        case .towerDark: isNight ? cliffLedge : towerShade
+        // Lamp out: the tower steps back into the land's silhouette, still clear of the sky.
+        case .towerDark: isNight ? Color(hex: 0x6E525C) : towerShade
         }
     }
 }
@@ -100,40 +101,26 @@ struct Painting {
         p.marks = marks.map { Mark(path: $0.path.applying(t), ink: $0.ink, opacity: $0.opacity) }
         return p
     }
-
-    /// Mirror left↔right about x = `axis`.
-    func mirrored(about axis: CGFloat) -> Painting {
-        var p = Painting()
-        let t = CGAffineTransform(translationX: axis, y: 0).scaledBy(x: -1, y: 1).translatedBy(x: -axis, y: 0)
-        p.marks = marks.map { Mark(path: $0.path.applying(t), ink: $0.ink, opacity: $0.opacity) }
-        return p
-    }
-
-    /// Consecutive same-ink marks merged.
-    var runs: [Mark] {
-        var out: [Mark] = []
-        for m in marks {
-            if let last = out.last, last.ink == m.ink, last.opacity == m.opacity {
-                var merged = last.path
-                merged.addPath(m.path)
-                out[out.count - 1].path = merged
-            } else {
-                out.append(m)
-            }
-        }
-        return out
-    }
 }
 
 /// Draws a painting through a camera.
 struct PaintingView: View {
-    let runs: [Mark]
-    let palette: ScenePalette
+    /// Already coloured and merged: consecutive marks that resolve to the same colour share one
+    /// path (at night most roofs, walls and timber share a step, so this collapses a lot).
+    let runs: [(path: Path, color: Color, opacity: Double)]
     let camera: SceneCamera
 
     init(_ painting: Painting, palette: ScenePalette, camera: SceneCamera) {
-        self.runs = painting.runs
-        self.palette = palette
+        var runs: [(path: Path, color: Color, opacity: Double)] = []
+        for m in painting.marks {
+            let c = palette.color(m.ink)
+            if let last = runs.last, last.color == c, last.opacity == m.opacity {
+                runs[runs.count - 1].path.addPath(m.path)
+            } else {
+                runs.append((m.path, c, m.opacity))
+            }
+        }
+        self.runs = runs
         self.camera = camera
     }
 
@@ -142,10 +129,11 @@ struct PaintingView: View {
         ZStack(alignment: .topLeading) {
             ForEach(runs.indices, id: \.self) { i in
                 runs[i].path.applying(t)
-                    .fill(palette.color(runs[i].ink))
+                    .fill(runs[i].color)
                     .opacity(runs[i].opacity)
             }
         }
         .frame(width: camera.size.width, height: camera.size.height, alignment: .topLeading)
+        .allowsHitTesting(false)
     }
 }
