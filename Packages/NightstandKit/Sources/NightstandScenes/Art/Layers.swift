@@ -68,9 +68,10 @@ struct StarsLayer: View {
         let skyBottom = camera.horizonY - camera.scale * 18
         // Sparse: roughly one star per 2,600 pt² of sky at Lock Screen scale.
         let count = Int(min(CGFloat(maxCount), max(8, (w * skyBottom) / 2600 * (160 / max(camera.size.height, 160)) * 1.0)))
-        // The radius grows with the view so StandBy's 2x keeps its stars, but stops at 1.4 pt: full
-        // screen (852 pt tall) they would otherwise be 4-8 pt discs, petals rather than stars.
-        let base = max(0.55, min(1.4, camera.size.height / 160 * 0.62))
+        // The radius follows the view's shorter side: the band's height on the Lock Screen and in
+        // StandBy (2x), the width on a tall screen. Scaled by height, full-screen portrait stars
+        // were 4-8 pt discs, petals rather than stars; now they are 1-2 pt, as in StandBy.
+        let base = max(0.55, min(camera.size.width, camera.size.height) / 160 * 0.62)
         let (wedge, _) = LampLight.wedge(upper: LampLight.upper - 3, lower: LampLight.lower + 9, length: 1)
         let beam = wedge.applying(camera.transform)
         var placed = 0
