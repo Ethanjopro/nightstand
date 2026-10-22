@@ -1,27 +1,47 @@
 import SwiftUI
 import NightstandCore
-import NightstandScenes
 
-/// Placeholder root (replaced by the app-experience pass).
+/// Sheets reachable from anywhere.
+enum AppSheet: String, Identifiable {
+    case settings, world, log, debug, gallery
+    var id: String { rawValue }
+}
+
+/// Lightweight navigation state shared through the environment.
+@MainActor
+@Observable
+final class Router {
+    var sheet: AppSheet?
+}
+
+/// Picks the screen for the game's phase. Each screen lives in its own feature folder.
 struct RootView: View {
     @Environment(AppModel.self) private var model
+    @State private var router = Router()
 
     var body: some View {
-        VStack(spacing: 16) {
-            Text("Nightstand").font(.largeTitle)
-            Text("\(model.state.progress.shipsDocked) ships · streak \(model.displayedStreak)")
+        Group {
             switch model.phase {
-            case .onboarding:
-                Button("Begin") { model.completeOnboarding(schedule: SleepSchedule()) }
-            case .day:
-                Button("Fast-forward night") { Task { try? await model.lightLamp(fastForward: true) } }
-            case .night:
-                Button("Jump to morning") { Task { await model.jumpToMorning() } }
-            case .morning(let result):
-                Text(MorningStoryWriter.story(for: result).lines.joined(separator: "\n"))
-                Button("Done") { model.markMorningSeen() }
+            case .onboarding: OnboardingView()
+            case .day: HomeView()
+            case .night(let night): NightView(night: night)
+            case .morning(let result): MorningView(result: result)
             }
         }
-        .padding()
+        .animation(.easeInOut(duration: 0.6), value: model.phase)
+        .environment(router)
+        .sheet(item: Binding(get: { router.sheet }, set: { router.sheet = $0 })) { sheet in
+            Group {
+                switch sheet {
+                case .settings: SettingsView()
+                case .world: WorldView()
+                case .log: KeepersLogView()
+                case .debug: DebugMenuView()
+                case .gallery: SurfaceGalleryView()
+                }
+            }
+            .environment(model)
+            .environment(router)
+        }
     }
 }

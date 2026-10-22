@@ -1,13 +1,12 @@
 import SwiftUI
 import WidgetKit
 import NightstandCore
-import NightstandScenes
 
-/// Home Screen and StandBy widget. (Skeleton — the system-surfaces pass designs it.)
+/// Home Screen, Lock Screen and StandBy widget. Views live in Shared/Surfaces.
 struct LighthouseWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Lighthouse", provider: LighthouseProvider()) { entry in
-            WorldDioramaView(DioramaConfiguration(world: entry.world, sky: .dusk))
+            LighthouseWidgetFamilyView(entry: entry)
                 .containerBackground(.black, for: .widget)
         }
         .configurationDisplayName("Lighthouse")
@@ -16,17 +15,18 @@ struct LighthouseWidget: Widget {
     }
 }
 
-struct LighthouseEntry: TimelineEntry {
-    var date: Date
-    var world: WorldSnapshot
+private struct LighthouseWidgetFamilyView: View {
+    @Environment(\.widgetFamily) private var family
+    var entry: LighthouseEntry
+    var body: some View { LighthouseWidgetView(entry: entry, family: family) }
 }
 
 struct LighthouseProvider: TimelineProvider {
-    func placeholder(in context: Context) -> LighthouseEntry { LighthouseEntry(date: .now, world: .lighthouse(ships: 4)) }
+    func placeholder(in context: Context) -> LighthouseEntry { .sample(.dusk) }
     func getSnapshot(in context: Context, completion: @escaping (LighthouseEntry) -> Void) {
-        completion(LighthouseEntry(date: .now, world: SharedStore.shared.load().worldSnapshot))
+        completion(LighthouseEntry(state: SharedStore.shared.load(), date: .now))
     }
     func getTimeline(in context: Context, completion: @escaping (Timeline<LighthouseEntry>) -> Void) {
-        completion(Timeline(entries: [LighthouseEntry(date: .now, world: SharedStore.shared.load().worldSnapshot)], policy: .atEnd))
+        completion(Timeline(entries: [LighthouseEntry(state: SharedStore.shared.load(), date: .now)], policy: .atEnd))
     }
 }
