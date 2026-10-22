@@ -194,3 +194,52 @@ Known unknowns these decide: (1) wrap-around schedule; (2) immediate start when 
 interval; (3) the monitor's view of Live Activities; (4) real callback timing/lag when the phone is locked
 and idle; (5) whether a force-quit app still gets threshold callbacks written to the ledger (it should —
 that is why the monitor, not the app, writes).
+
+---
+
+## Review pass
+
+### DT-12 · The first half is measured to the second DeviceActivity sees, and each half starts on its own
+Two faults in the split fallback (DT-03), both found in review:
+
+- **The 15-minute minimum counted the wrong end.** The pre-midnight half is handed `23:59:59` as its end, so a
+  bedtime of 23:45 leaves 14:59 (below DeviceActivity's minimum, `intervalTooShort`) although the span to midnight
+  is exactly fifteen minutes. `ScreenTimeSegmentPlan.intervalLength` is the length DeviceActivity will really see
+  (one second short of `end` for `.beforeMidnight`), and the plan is filtered on that. `end` stays midnight, so the
+  halves still meet and the monitor's carry arithmetic is untouched. Tests pin 23:45 (only `.b`) against 23:44 (both).
+- **One refused half no longer drops the other.** `begin` used to `try` each segment in turn, so a rejection of `.a`
+  threw before `.b` was tried and the lamp watched nothing. `ScreenTimePlan.startEach` (Core, so a test can drive
+  it with a throwing closure) tries every segment and returns a report of what started and what failed. The
+  detector logs each refusal, logs "watching b only; the rest of the night is not covered" for a partial start,
+  and throws only if **nothing** started, so `AppModel.lightLamp` still falls back to the in-app detector with a
+  notice in that case and only that case. The wrap-around fallback (DT-03) runs under the same rule: it is taken
+  when the single schedule was refused with a shape error and nothing else is watching.
+
+### DT-13 · Settings asks the system, and its setup sheet only promises what it does
+Two faults in how Settings showed and opened Screen Time (DT-08, DT-10):
+
+- **The status row read a preference.** `preferences.screenTimeConfigured` is set once and never cleared, so access revoked in
+  the system Settings app (Stage 2 test G) still read "On, watching the apps you chose" while the lamp ran on the
+  simulated detector. The row is now driven by `DetectorFactory.screenTimeStatus()`, the same answer the detector
+  factory uses, with a line for each state: ready ("On, watching the apps you chose"), allowed but nothing picked,
+  not allowed (a revoked grant says "access was turned off in the Settings app"), and the Simulator. A ready Screen Time with
+  the Advanced detector set to Simulated says so, because nothing else on screen would explain why the lamp ignores real use.
+  The status is cached in `@State` (it builds a detector and reads the selection file) and asked again on appearing, on
+  returning to the app, and when the setup sheet closes.
+- **A secondary button promised a switch it did not make.** The setup sheet's "Skip — use in-app mode" calls
+  `onFinished(false)`, which in onboarding means in-app mode, but from Settings changes nothing, so it promised too much.
+  `ScreenTimeSetupView` takes a `context` (`.onboarding` by default, so onboarding is unchanged; `.settings` from Settings).
+  In Settings the way out reads "Keep current setting", the declined and unavailable lines say "leave things as they are" and
+  "Nothing has changed", and when Screen Time can't run the primary button is the only exit (no duplicate). `onFinished(false)`
+  there leaves the preference, the selection and the detector exactly as they were.
+
+### DT-14 · "Nightstand Device" archives with Family Controls, in a release-style configuration
+The scheme's Run and Test used the debug-style `Device` configuration (Family Controls entitlements, `DEVICE_BUILD`), but
+its Archive pointed at plain `Release`, which carries only the App Group. An archive made from "Nightstand Device"
+therefore shipped without Family Controls: Screen Time would report `notAllowed` for good and nothing in the build would
+say why. `project.yml` now has a fourth configuration, **`Device Release`** (release-style, optimised, no `DEBUG`), with
+`Config/Nightstand-Device.entitlements` on the app, `Config/Monitor-Device.entitlements` on the monitor and the
+`DEVICE_BUILD` condition, and the scheme's Archive and Profile actions use it. Run and Test keep `Device`. Checked with
+`-showBuildSettings` for each target and configuration (the partial name match XcodeGen does for `configs:` keys, where
+`Release` and `Device` both occur in `Device Release`, resolves to the full-name entry), and both schemes build; the
+Device Release configuration compiles too. An actual archive needs a team, so it stays on the Stage 2 list (PLAN.md).

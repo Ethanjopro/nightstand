@@ -8,11 +8,14 @@ struct SettingsView: View {
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
 
     /// The schedule being edited. nil means "show what is saved". An invalid draft stays on screen
     /// (so the dial doesn't snap back under the player's finger) but is never saved.
     @State private var draft: SleepSchedule?
     @State private var showsScreenTimeSetup = false
+    /// nil until first asked; see `screenTime`.
+    @State private var screenTimeStatus: ScreenTimeStatus?
     @State private var dialIsDragging = false
 
     private var preferences: Preferences { model.state.preferences }
@@ -53,7 +56,11 @@ struct SettingsView: View {
             commitSchedule()
         }
         .onDisappear { commitSchedule() }
-        .sheet(isPresented: $showsScreenTimeSetup) { screenTimeSheet }
+        .sheet(isPresented: $showsScreenTimeSetup, onDismiss: refreshScreenTime) { screenTimeSheet }
+        .onAppear(perform: refreshScreenTime)
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { refreshScreenTime() }
+        }
     }
 
     // MARK: Sections
@@ -99,20 +106,21 @@ struct SettingsView: View {
     }
 
     private var screenTimeSection: some View {
-        Section {
+        let row = screenTimeRow
+        return Section {
             HStack(spacing: 12) {
                 Circle()
-                    .fill(preferences.screenTimeConfigured ? DS.Shell.sage : DS.Shell.hairline)
+                    .fill(row.isOn ? DS.Shell.sage : DS.Shell.hairline)
                     .frame(width: 10, height: 10)
                     .accessibilityHidden(true)
-                Text(preferences.screenTimeConfigured ? "On, watching the apps you chose" : "Off, the lamp won't notice phone use")
+                Text(row.text)
                     .font(DS.Shell.ui(.subheadline))
                     .foregroundStyle(DS.Color.moonlight)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .accessibilityElement(children: .combine)
 
-            Button(preferences.screenTimeConfigured ? "Change apps" : "Set up Screen Time") {
+            Button(row.action) {
                 showsScreenTimeSetup = true
             }
             .font(DS.Shell.ui(.body))
@@ -178,16 +186,44 @@ struct SettingsView: View {
         .listRowBackground(DS.Shell.card)
     }
 
-    // MARK: Screen Time sheet
+    // MARK: Screen Time
+
+    /// Where Screen Time really stands, asked of the system rather than read from a preference that
+    /// access revoked in the Settings app would leave stale. Cached in `screenTimeStatus` and asked
+    /// again whenever it can have changed (appearing, coming back to the app, closing the setup sheet).
+    private var screenTime: ScreenTimeStatus {
+        screenTimeStatus ?? DetectorFactory.screenTimeStatus(store: model.store)
+    }
+
+    private func refreshScreenTime() {
+        screenTimeStatus = DetectorFactory.screenTimeStatus(store: model.store)
+    }
+
+    /// The status row: a dot, one line, and the one button that fits.
+    private var screenTimeRow: (isOn: Bool, text: String, action: String) {
+        switch screenTime {
+        case .ready where preferences.detectorMode == .simulated:
+            (false, "Ready, but the simulated detector is chosen below", "Change apps")
+        case .ready:
+            (true, "On, watching the apps you chose", "Change apps")
+        case .nothingChosen:
+            (false, "Allowed, but no apps are chosen yet", "Choose apps")
+        case .notAllowed:
+            (false, preferences.screenTimeConfigured ? "Off, access was turned off in the Settings app" : "Off, the lamp won't notice phone use",
+             "Set up Screen Time")
+        case .simulator:
+            (false, "Not available in the Simulator, a practice detector keeps watch", "About Screen Time")
+        }
+    }
 
     private var screenTimeSheet: some View {
         NavigationStack {
-            ScreenTimeSetupView { configured in
+            ScreenTimeSetupView(onFinished: { configured in
                 // Re-opening setup and backing out must not switch off a working selection; Screen
                 // Time access is revoked in the system Settings app, not here.
                 if configured { model.updatePreferences { $0.screenTimeConfigured = true } }
                 showsScreenTimeSetup = false
-            }
+            }, context: .settings)
             .navigationTitle("Screen Time")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

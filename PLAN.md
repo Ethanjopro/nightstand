@@ -33,7 +33,7 @@ and compiles against the device SDK, but can only be exercised on a device (Stag
 
 **Setup:** join the Apple Developer Program (check first whether SMU has a team), sign in to Xcode,
 and set your team on all three targets. Then run the **"Nightstand Device"** scheme, which carries the
-Family Controls entitlement.
+Family Controls entitlement; Product → Archive on the same scheme uses its release-style `Device Release` configuration, with the same entitlements.
 
 ### 🔶 Needs a real iPhone
 - 🔶 **Screen Time detection.** Authorization, the app picker, and threshold events at 1/2/5/10/15/20/30/45/60 min. Step-by-step table with expected log lines: [docs/decisions/detection.md → Stage 2 checklist](docs/decisions/detection.md#needs-a-real-iphone-stage-2-checklist-detection). Read results in Debug → *Monitor log*.

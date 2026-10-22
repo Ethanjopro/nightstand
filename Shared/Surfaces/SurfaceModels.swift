@@ -49,37 +49,59 @@ enum LighthouseMoment: Equatable {
 
 /// One moment of the game for widgets. Built from the shared `GameState`.
 struct LighthouseEntry: TimelineEntry {
-    var date: Date
-    var state: GameState
+    let date: Date
+    let state: GameState
     /// Phone use so far tonight, when the lamp is lit. Lets a widget draw the lamp as the monitor saw it.
-    var ledger: UsageLedger?
+    let ledger: UsageLedger?
+
+    /// A night whose wake-up has passed but that the app hasn't resolved yet, settled on a copy.
+    private let settlement: Settlement?
 
     init(state: GameState, date: Date) {
-        self.date = date
-        self.state = state
-        self.ledger = nil
+        self.init(state: state, date: date, ledger: nil)
     }
 
     init(state: GameState, date: Date, ledger: UsageLedger?) {
         self.date = date
         self.state = state
         self.ledger = ledger
+        self.settlement = Self.settle(state, ledger: ledger, at: date, calendar: .current)
     }
 
     var calendar: Calendar { .current }
+
+    // MARK: Settling a finished night
+
+    /// What the app will make of a night that is over but not yet resolved (it is asleep, or closed).
+    struct Settlement {
+        /// The verdict: outcome (with coverage), arrival, the ship's name.
+        var result: NightResult
+        /// The state after it, for the streak, the best run and the world the morning should show.
+        var state: GameState
+    }
+
+    /// Settles the active night on a copy with the app's own engine, so the widget says exactly what the
+    /// app will say once it runs: not what the lamp looked like at its worst, but the scored outcome
+    /// (a lamp lit late or a night cut short waits offshore however steady it burned). Nil unless a
+    /// night is active and wake-up has passed by `date`.
+    static func settle(_ state: GameState, ledger: UsageLedger?, at date: Date, calendar: Calendar) -> Settlement? {
+        var copy = state
+        guard let result = NightEngine(calendar: calendar, clock: FixedClock(date)).resolveIfDue(&copy, ledger: ledger) else { return nil }
+        return Settlement(result: result, state: copy)
+    }
+
+    /// The game as it will stand once the app has caught up.
+    private var settledState: GameState { settlement?.state ?? state }
 
     // MARK: Moment
 
     var moment: LighthouseMoment {
         if !state.hasOnboarded { return .welcome }
 
-        // Could the lamp be lit now? Asked as if any finished night were already settled, so a player
-        // who only ever uses the widget still gets the bedtime button back that evening, even though
-        // the app (which resolves the night and shows "While you slept") hasn't run. The intent
-        // resolves the old night first, then lights the lamp.
-        var settled = state
-        if let night = state.activeNight, date >= night.window.end { settled.activeNight = nil }
-        let availability = NightEngine(calendar: calendar, clock: FixedClock(date)).availability(in: settled)
+        // Could the lamp be lit now? Asked of the settled game, so a player who only ever uses the widget
+        // still gets the bedtime button back that evening, even though the app (which resolves the night
+        // and shows "While you slept") hasn't run. The intent resolves the old night first, then lights the lamp.
+        let availability = NightEngine(calendar: calendar, clock: FixedClock(date)).availability(in: settledState)
         if case .ready(let window) = availability {
             // A finished but unresolved night must not make its *own* window look lightable again
             // (a schedule edited mid-night, or a DST shift, can leave the two a few minutes apart).
@@ -87,22 +109,17 @@ struct LighthouseEntry: TimelineEntry {
             if isNewerNight { return .ready(window) }
         }
 
-        if let night = state.activeNight {
-            let peak = ledger?.peakLevel ?? .steady
-            let arrival = Voyage.arrival(window: night.window, lamp: peak, timeScale: night.isFastForward ? GameConstants.fastForwardScale : 1)
-            if date < night.window.end {
-                return .night(.init(night: night, lamp: ledger?.level(at: date) ?? .steady, voyageEnd: arrival))
-            }
-            // Wake-up has passed but the app hasn't resolved the night yet (it is asleep, or
-            // closed). The widget can still tell the story from the same ledger.
-            return .morning(.init(shipName: night.shipName, outcome: Self.outcome(for: peak), litAt: night.litAt,
-                                  window: night.window, arrival: arrival))
+        if let night = state.activeNight, date < night.window.end {
+            let lamp = ledger?.level(at: date) ?? .steady
+            let arrival = Voyage.arrival(window: night.window, lamp: ledger?.peakLevel ?? .steady, timeScale: night.timeScale)
+            return .night(.init(night: night, lamp: lamp, voyageEnd: arrival))
         }
 
         // The morning's story stays until the lamp can be lit again, or the player has seen it in the app.
-        if let result = state.unseenMorning {
+        // Wake-up has passed but the app hasn't resolved the night: the widget tells the verdict it will give.
+        if let result = settlement?.result ?? state.unseenMorning {
             return .morning(.init(shipName: result.shipName, outcome: result.outcome, litAt: result.litAt,
-                                  window: result.window, arrival: Voyage.arrival(window: result.window, lamp: result.peakLamp, timeScale: result.isFastForward ? GameConstants.fastForwardScale : 1)))
+                                  window: result.window, arrival: result.arrival))
         }
 
         switch availability {
@@ -113,31 +130,24 @@ struct LighthouseEntry: TimelineEntry {
         }
     }
 
-    /// The outcome an unresolved night is heading for, from the worst the lamp has been.
-    private static func outcome(for peak: LampLevel) -> NightOutcome {
-        switch peak {
-        case .steady: .clearNight
-        case .flicker: .briefGlance
-        case .dim: .lateArrival
-        case .dark: .waitedOffshore
-        }
-    }
-
     // MARK: Derived
 
-    var world: WorldSnapshot { state.worldSnapshot }
+    var world: WorldSnapshot { settledState.worldSnapshot }
 
     var isMorning: Bool {
         if case .morning = moment { return true }
         return false
     }
 
-    /// Nights in a row as they should read right now (already 0 if a night was skipped).
+    /// Nights in a row as they should read right now (already 0 if a night was skipped). Read from the
+    /// settled game: between wake-up and the app's first run, last night is already counted, so the
+    /// row doesn't look broken for a night that was kept.
     var streak: Int {
-        Progression.displayedStreak(state.progress, schedule: state.schedule, now: date, calendar: calendar)
+        let settled = settledState
+        return Progression.displayedStreak(settled.progress, schedule: settled.schedule, now: date, calendar: calendar)
     }
 
-    var bestStreak: Int { state.progress.bestStreak }
+    var bestStreak: Int { settledState.progress.bestStreak }
 
     /// The sky over the world at this time, relative to the player's own schedule.
     var sky: SkyTime {
@@ -165,7 +175,7 @@ extension LighthouseEntry {
     /// "3 nights in a row", "A new run begins", or "Your first night". Never a zero.
     var streakTitle: String {
         if streak >= 1 { return "\(streak) \(streak == 1 ? "night" : "nights") in a row" }
-        return state.progress.nightsKept > 0 ? "A new run begins" : "Your first night"
+        return settledState.progress.nightsKept > 0 ? "A new run begins" : "Your first night"
     }
 
     /// "3 nights": the same, shorter, and nothing at all when there is no run.
@@ -178,9 +188,10 @@ extension LighthouseEntry {
         bestStreak >= 2 ? "Best \(bestStreak)" : nil
     }
 
-    var shipsInPort: String {
+    /// "3 ships in port", and nothing at all before the first one: no empty-slot copy.
+    var shipsInPort: String? {
         let n = world.shipsDocked
-        return n == 0 ? "No ships yet" : "\(n) \(n == 1 ? "ship" : "ships") in port"
+        return n == 0 ? nil : "\(n) \(n == 1 ? "ship" : "ships") in port"
     }
 
     /// The one line under the picture when the lamp isn't burning.
@@ -250,6 +261,13 @@ enum LighthouseTimeline {
             add(next.start)
         }
 
+        // A morning the player hasn't opened yet: when the night ended, and when its ship reaches port
+        // (a late ship's "is nearly in" turns to "reached port" with no reload).
+        if let result = state.unseenMorning {
+            add(result.window.end)
+            add(result.arrival)
+        }
+
         if let night = state.activeNight {
             // Overnight: a steady beat, on the half hour so nothing drifts.
             var t = Date(timeIntervalSinceReferenceDate: (now.timeIntervalSinceReferenceDate / overnightStep).rounded(.up) * overnightStep)
@@ -257,7 +275,10 @@ enum LighthouseTimeline {
                 add(t)
                 t = t.addingTimeInterval(overnightStep)
             }
-            add(Voyage.arrival(window: night.window, lamp: ledger?.peakLevel ?? .steady, timeScale: night.isFastForward ? GameConstants.fastForwardScale : 1))   // a late ship docks
+            // The morning's verdict: a late ship docks when the *scored* night says (lit late, or put out early, counts too).
+            if let settled = LighthouseEntry.settle(state, ledger: ledger, at: night.window.end, calendar: calendar) {
+                add(settled.result.arrival)
+            }
             // Spells that end by themselves: a flicker steadies, a dark lamp is relit.
             if let ledger {
                 if let flickered = ledger.firstTime(reaching: GameConstants.flickerAfter) {
@@ -272,9 +293,27 @@ enum LighthouseTimeline {
         return dates.sorted().map { LighthouseEntry(state: state, date: $0, ledger: ledger) }
     }
 
-    /// When to ask again. `.atEnd` normally; if every entry is already in the past (an unresolved
-    /// night long after wake-up), a short wait, so the system doesn't loop on an empty timeline.
+    /// The next half-hour beat strictly after `now` (and at least a minute off, so a reload never
+    /// lands on the heels of the one that asked).
+    static func nextOvernightBeat(after now: Date) -> Date {
+        let beats = (now.timeIntervalSinceReferenceDate / overnightStep).rounded(.down) + 1
+        var beat = Date(timeIntervalSinceReferenceDate: beats * overnightStep)
+        if beat.timeIntervalSince(now) < 60 { beat = beat.addingTimeInterval(overnightStep) }
+        return beat
+    }
+
+    /// When to ask again.
+    ///
+    /// While the lamp burns: at the next half-hour beat, and never later than wake-up. The monitor
+    /// extension writes the ledger all night but cannot reload a widget (it must stay far too small to
+    /// link WidgetKit), so the widget has to come back and read it. Each return lays out a fresh
+    /// timeline from a fresh ledger, which is what turns a lamp that dimmed at 2 am into a dim lamp
+    /// and a late ship on the Home Screen. Otherwise `.atEnd`; if every entry is already in the past
+    /// (an unresolved night long after wake-up), a short wait, so the system doesn't loop on an empty timeline.
     static func policy(for entries: [LighthouseEntry], now: Date) -> TimelineReloadPolicy {
+        if let night = entries.first?.state.activeNight, now < night.window.end {
+            return .after(min(nextOvernightBeat(after: now), night.window.end))
+        }
         guard let last = entries.last?.date, last > now.addingTimeInterval(60) else {
             return .after(now.addingTimeInterval(30 * 60))
         }

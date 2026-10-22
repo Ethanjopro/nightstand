@@ -88,6 +88,20 @@ public struct ScreenTimeSegmentPlan: Equatable, Sendable {
     /// fails silently (research Q7), so only hour, minute and second are ever set.
     public var intervalStart: DateComponents
     public var intervalEnd: DateComponents
+
+    /// How long DeviceActivity actually sees this interval. The pre-midnight half is handed
+    /// 23:59:59 as its end, one second short of `end`, so a bedtime of 23:45 leaves 14:59, not 15:00.
+    public var intervalLength: TimeInterval {
+        end.timeIntervalSince(start) - (segment == .beforeMidnight ? ScreenTimePlan.preMidnightShortfall : 0)
+    }
+}
+
+/// What came of starting a plan's schedules one by one.
+public struct ScreenTimeStartReport {
+    public var started: [ScreenTimeSegmentPlan] = []
+    public var failures: [(plan: ScreenTimeSegmentPlan, error: any Error)] = []
+
+    public var firstError: (any Error)? { failures.first?.error }
 }
 
 public enum ScreenTimePlan {
@@ -97,6 +111,8 @@ public enum ScreenTimePlan {
     ///  - a watched span shorter than DeviceActivity's 15-minute minimum.
     /// Segments that have already ended are dropped, so a lamp lit after midnight never schedules
     /// a pre-midnight interval that would quietly resolve to tomorrow evening.
+    /// The 15-minute minimum is measured on the interval DeviceActivity will really be given, which
+    /// for the pre-midnight half ends at 23:59:59 (`ScreenTimeSegmentPlan.intervalLength`).
     public static func segments(for night: ActiveNight, now: Date, strategy: ScreenTimeProtocol.OvernightStrategy,
                                 calendar: Calendar) -> [ScreenTimeSegmentPlan] {
         guard !night.isFastForward else { return [] }
@@ -111,7 +127,6 @@ public enum ScreenTimePlan {
         }
 
         return spans
-            .filter { _, from, to in to.timeIntervalSince(from) >= ScreenTimeProtocol.minimumIntervalLength && to > now }
             .map { segment, from, to in
                 ScreenTimeSegmentPlan(
                     segment: segment,
@@ -122,6 +137,24 @@ public enum ScreenTimePlan {
                     intervalEnd: segment == .beforeMidnight ? DateComponents(hour: 23, minute: 59, second: 59) : clock(to, calendar)
                 )
             }
+            .filter { $0.intervalLength >= ScreenTimeProtocol.minimumIntervalLength && $0.end > now }
+    }
+
+    /// Starts every schedule in `plan` on its own: one that DeviceActivity refuses never stops the
+    /// others from starting, so a rejected half of a split night still leaves the other half
+    /// watching. The caller throws only if nothing started (`report.started.isEmpty`).
+    public static func startEach(_ plan: [ScreenTimeSegmentPlan],
+                                 using start: (ScreenTimeSegmentPlan) throws -> Void) -> ScreenTimeStartReport {
+        var report = ScreenTimeStartReport()
+        for segment in plan {
+            do {
+                try start(segment)
+                report.started.append(segment)
+            } catch {
+                report.failures.append((segment, error))
+            }
+        }
+        return report
     }
 
     /// Every activity name that could belong to `night`, for stopping them all.
@@ -141,6 +174,9 @@ public enum ScreenTimePlan {
         guard let midnight = midnightBoundary(in: night.window, calendar: calendar) else { return false }
         return minuteFloor(night.watch.start) < midnight
     }
+
+    /// The pre-midnight half's end (23:59:59) falls this far short of midnight.
+    static let preMidnightShortfall: TimeInterval = 1
 
     static func minuteFloor(_ date: Date) -> Date {
         Date(timeIntervalSinceReferenceDate: (date.timeIntervalSinceReferenceDate / 60).rounded(.down) * 60)

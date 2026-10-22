@@ -9,10 +9,21 @@ import SwiftUI
 /// once, always offer to skip. The line "counts minutes, never what you do" is the whole promise,
 /// and it is literally true: Screen Time hands apps opaque tokens, never app names.
 struct ScreenTimeSetupView: View {
-    /// Called with `true` when Screen Time is authorized and a selection was saved.
+    /// Called with `true` when Screen Time is authorized and a selection was saved. `false` means
+    /// the player left without choosing, and the caller changes nothing.
     var onFinished: (Bool) -> Void
     /// Onboarding embeds this over its own backdrop; Settings presents it on black.
     var paintsBackground = true
+    /// Where this is shown, which decides what leaving without a choice means.
+    var context: Context = .onboarding
+
+    /// What "not now" amounts to. In onboarding the app keeps time itself ("in-app mode"). Settings
+    /// already has a setting, so leaving there keeps it, and the buttons say that instead of
+    /// promising a switch they would not make.
+    enum Context {
+        case onboarding
+        case settings
+    }
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 30
@@ -109,11 +120,14 @@ struct ScreenTimeSetupView: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 6) {
                 SetupPrimaryButton(title: primaryTitle, isBusy: isWorking, action: primaryTapped)
-                Button("Skip — use in-app mode") { onFinished(false) }
-                    .font(DS.Font.label(16))
-                    .foregroundStyle(DS.Color.mist)
-                    .frame(minHeight: 44)
-                    .disabled(isWorking)
+                // In Settings the primary button already is the way out when Screen Time can't run.
+                if !(context == .settings && step == .unavailable) {
+                    Button(skipTitle) { onFinished(false) }
+                        .font(DS.Font.label(16))
+                        .foregroundStyle(DS.Color.mist)
+                        .frame(minHeight: 44)
+                        .disabled(isWorking)
+                }
             }
             .padding(.horizontal, 28)
             .padding(.top, 12)
@@ -135,17 +149,27 @@ struct ScreenTimeSetupView: View {
     private var isAuthorized: Bool { AuthorizationCenter.shared.authorizationStatus == .approved }
 
     private var message: String {
-        switch step {
-        case .asking: "Choose the apps that would pull you out of the night. The lamp only hears how long they're open."
-        case .needsAPick: "Pick at least one app or category, so the lamp has something to listen for."
-        case .declined: "That's all right. You can try again, or Nightstand can keep time in the app instead."
-        case .unavailable: "Screen Time isn't available on this iPhone right now. In-app mode works just as well."
+        switch (step, context) {
+        case (.asking, _): "Choose the apps that would pull you out of the night. The lamp only hears how long they're open."
+        case (.needsAPick, _): "Pick at least one app or category, so the lamp has something to listen for."
+        case (.declined, .onboarding): "That's all right. You can try again, or Nightstand can keep time in the app instead."
+        case (.declined, .settings): "That's all right. You can try again, or leave things as they are."
+        case (.unavailable, .onboarding): "Screen Time isn't available on this iPhone right now. In-app mode works just as well."
+        case (.unavailable, .settings): "Screen Time isn't available on this iPhone right now. Nothing has changed."
+        }
+    }
+
+    /// The quiet way out below the main button.
+    private var skipTitle: String {
+        switch context {
+        case .onboarding: "Skip — use in-app mode"
+        case .settings: "Keep current setting"
         }
     }
 
     private var primaryTitle: String {
         switch step {
-        case .unavailable: "Use in-app mode"
+        case .unavailable: context == .onboarding ? "Use in-app mode" : "Keep current setting"
         case .declined: "Try again"
         case .needsAPick: "Choose apps"
         case .asking: isAuthorized ? "Choose apps" : "Continue"

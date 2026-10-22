@@ -104,6 +104,53 @@ struct ScreenTimeProtocolTests {
         #expect(plan.map(\.segment) == [.afterMidnight])
     }
 
+    @Test func theFirstHalfIsMeasuredToItsRealEnd() throws {
+        // DeviceActivity is given 23:59:59 as the first half's end, so 23:45 leaves 14:59: too short,
+        // even though the span to midnight is exactly fifteen minutes.
+        let borderline = NightWindow(start: date(2026, 10, 21, 23, 45), end: date(2026, 10, 22, 7, 45))
+        let dropped = ScreenTimePlan.segments(for: night(window: borderline), now: borderline.start, strategy: .splitAtMidnight, calendar: cal)
+        #expect(dropped.map(\.segment) == [.afterMidnight])
+
+        // One minute earlier, 15:59 is enough, and the plan reports the length DeviceActivity will see.
+        let enough = NightWindow(start: date(2026, 10, 21, 23, 44), end: date(2026, 10, 22, 7, 44))
+        let kept = ScreenTimePlan.segments(for: night(window: enough), now: enough.start, strategy: .splitAtMidnight, calendar: cal)
+        #expect(kept.map(\.segment) == [.beforeMidnight, .afterMidnight])
+        #expect(try #require(kept.first).intervalLength == 15 * 60 + 59)
+        #expect(try #require(kept.last).intervalLength == 7 * 3600 + 44 * 60)
+        // `end` stays midnight, so the halves still meet.
+        #expect(kept[0].end == kept[1].start)
+    }
+
+    @Test func eachScheduleStartsOnItsOwn() throws {
+        struct Refused: Error {}
+        let plan = ScreenTimePlan.segments(for: night(), now: oct21.start, strategy: .splitAtMidnight, calendar: cal)
+        #expect(plan.map(\.segment) == [.beforeMidnight, .afterMidnight])
+
+        // The first half is refused; the second must still be tried, and survives.
+        var attempted: [ScreenTimeProtocol.Segment] = []
+        let partial = ScreenTimePlan.startEach(plan) { segment in
+            attempted.append(segment.segment)
+            if segment.segment == .beforeMidnight { throw Refused() }
+        }
+        #expect(attempted == [.beforeMidnight, .afterMidnight])
+        #expect(partial.started.map(\.segment) == [.afterMidnight])
+        #expect(partial.failures.map(\.plan.segment) == [.beforeMidnight])
+        #expect(partial.firstError is Refused)
+
+        // And the other way round.
+        let other = ScreenTimePlan.startEach(plan) { if $0.segment == .afterMidnight { throw Refused() } }
+        #expect(other.started.map(\.segment) == [.beforeMidnight])
+
+        // Only when nothing starts is there nothing watching (the detector throws then).
+        let none = ScreenTimePlan.startEach(plan) { _ in throw Refused() }
+        #expect(none.started.isEmpty)
+        #expect(none.failures.count == 2)
+
+        let all = ScreenTimePlan.startEach(plan) { _ in }
+        #expect(all.started.count == 2)
+        #expect(all.firstError == nil)
+    }
+
     @Test func aWindowWithoutMidnightNeverSplits() {
         let day = NightWindow(start: date(2026, 10, 21, 14, 0), end: date(2026, 10, 21, 20, 0))
         let plan = ScreenTimePlan.segments(for: night(window: day), now: day.start, strategy: .splitAtMidnight, calendar: cal)
