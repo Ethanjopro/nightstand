@@ -211,3 +211,45 @@ should drive the in-app gallery.
 ### S-17 · VoiceOver
 Where a widget has no button, it reads as one sentence ("The lamp is lit. Marigold is sailing for port. 4 nights in a
 row.") instead of a pile of timer fragments. Where there is a button ("Light the lamp"), the elements stay reachable.
+
+---
+
+## Review pass
+
+### S-18 · A finished night the app hasn't resolved is settled by the app's own engine
+S-11 let the widget tell the morning's story from the ledger itself, but it guessed the outcome from the *worst
+lamp*, and read the streak from progress the app hadn't updated yet. Both were wrong in ways a player would see:
+
+- From wake-up until the app ran, the streak read "A new run begins": `displayedStreak` compares tonight's key with
+  the last *resolved* night, which is two nights back until the app resolves last night.
+- A lamp lit late (under 75% of the window covered) or a night cut short reads "reached port" from a steady lamp,
+  while the app scores it "waited offshore".
+
+`LighthouseEntry` now resolves a copy of the state with `NightEngine(calendar:clock: FixedClock(entryDate)).resolveIfDue`
+(the call the app makes) whenever the active night's wake-up has passed, and keeps the returned `NightResult` and the
+copy's state. The morning moment's outcome (including coverage), ship name and arrival come from the result
+(`result.arrival`, the outcome-based `Voyage.arrival`), and the streak, best run, ships in port and the world picture from
+the copy. Nothing is re-implemented, so the widget and the app cannot drift apart; the old outcome-from-peak-lamp
+function is gone. "Can the lamp be lit now?" is asked of the settled copy too, with the existing rule that a night's own
+window never counts as lightable again. The result is worked out once per entry, when it is made.
+While the night is still running the voyage bar keeps using the lamp (matching the Live Activity); only the verdict
+after wake-up is the scored one.
+
+### S-19 · The widget comes back for the ledger all night
+The monitor extension writes usage to the ledger but must not link WidgetKit (memory ceiling), and nothing else runs
+overnight, so S-14's one long timeline ending `.atEnd` meant a lamp that dimmed at 2 am stayed "steady" on the Home
+Screen until morning. While a night is lit (before wake-up) the policy is now `.after(next half-hour beat)`, never
+later than wake-up, and a beat less than a minute away is skipped. Each return lays out a fresh timeline from a fresh
+ledger. The 30-minute entries stay as the safety net if the system delays a reload (about 16 reloads a night). After
+wake-up, and when no night is lit, the policy is as before (`.atEnd`, or a 30-minute wait if every entry is past).
+The signature is unchanged: the policy reads the active night from the entries' own state.
+
+### S-20 · The timeline knows when a late ship arrives
+For an unseen morning the timeline now carries the night's wake-up and `result.arrival`, so "Marigold is nearly in"
+turns to "reached port" at the arrival with no reload. For a night still unresolved it carries the *scored* arrival
+(from the settled result), not the lamp's, which differs for a late-lit night.
+
+### S-21 · No empty-slot copy, and the game's own mark on the button
+`shipsInPort` returns nil before the first ship instead of "No ships yet"; the captions and the board simply leave the
+line out. The "Light the lamp" button uses `LighthouseGlyph` (it takes the button's ink, or the system tint) instead of
+an SF Symbol, hidden from VoiceOver so the button still reads "Light the lamp".

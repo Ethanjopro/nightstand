@@ -109,7 +109,12 @@ struct LightLampButton: View {
     var body: some View {
         Button(intent: LightTheLampIntent()) {
             HStack(spacing: 6) {
-                if showsIcon { Image(systemName: "light.beacon.max.fill") }
+                if showsIcon {
+                    // The game's own mark, not a stock symbol. It takes the button's ink (or tint) as it is.
+                    LighthouseGlyph(lamp: .steady)
+                        .frame(width: 18, height: 18)
+                        .accessibilityHidden(true)
+                }
                 Text("Light the lamp")
             }
             .font(SurfaceStyle.label(14, weight: .semibold))

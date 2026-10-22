@@ -189,7 +189,7 @@ private struct LargeBody: View {
                     .font(SurfaceStyle.story(21))
                     .foregroundStyle(SurfaceStyle.cream)
                     .lineLimit(2)
-                Text([entry.streakTitle, entry.shipsInPort].joined(separator: " · "))
+                Text([entry.streakTitle, entry.shipsInPort].compactMap { $0 }.joined(separator: " · "))
                     .font(SurfaceStyle.label(13))
                     .foregroundStyle(SurfaceStyle.mist)
                     .lineLimit(1)
@@ -218,10 +218,14 @@ private struct LargeBody: View {
                 .font(SurfaceStyle.story(20))
                 .foregroundStyle(SurfaceStyle.cream)
                 .lineLimit(1)
-            Text([entry.bestLine, entry.shipsInPort].compactMap { $0 }.joined(separator: " · "))
-                .font(SurfaceStyle.label(13))
-                .foregroundStyle(SurfaceStyle.mist)
-                .lineLimit(1)
+            // Before the first ship there is nothing to add (no "No ships yet" placeholder).
+            let detail = [entry.bestLine, entry.shipsInPort].compactMap { $0 }.joined(separator: " · ")
+            if !detail.isEmpty {
+                Text(detail)
+                    .font(SurfaceStyle.label(13))
+                    .foregroundStyle(SurfaceStyle.mist)
+                    .lineLimit(1)
+            }
         }
     }
 }
