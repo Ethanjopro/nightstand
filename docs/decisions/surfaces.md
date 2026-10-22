@@ -75,3 +75,42 @@ No `alertConfiguration` anywhere. Alerts light the screen; the brief's Do/Don't 
 - Not restoring after the 8 h cap: the app is asleep overnight and could not restart it. The ended activity stays up to
   4 h more with timers running (platform-facts Q4), and everything in it is date-driven (D-02).
 - `ClosedRange(litAt...voyageEnd)` traps if `voyageEnd < litAt`, which a final update can produce. The range is clamped.
+
+---
+
+## Item 5: "Light the lamp" intent, Shortcuts, Control
+
+### S-08 · One intent, four doors
+`LightTheLampIntent` is the single path to lighting the lamp from outside the app: the in-app button, the
+widget button, the Control, and Shortcuts/Siri all call it, so there is one set of rules and one thing to test.
+It is a `LiveActivityIntent`, so iOS runs it in the app's process (D-07); the widget extension compiles it only to
+name it. Putting the Control on a second, widget-process intent was rejected: it could not start the Live Activity.
+
+Its replies are one short, warm sentence, picked by outcome (the brief's tone: "Goodnight. I'll keep watch."):
+
+| Outcome | Reply |
+|---|---|
+| lit | "Goodnight. The Marigold will reach port by 6:30 AM." |
+| already lit | "The lamp is already burning for the Marigold." |
+| too early | "It's a little early. The lamp can be lit from 6:30 PM." |
+| already kept | "The lamp rests until dusk." |
+| the service call throws | "The lamp wouldn't light just now. Open Nightstand to try again." |
+
+Errors are answered in words, not rethrown: a thrown error becomes a Shortcuts failure banner, which is a harsh
+last thing to see before sleep. Nothing at night asks the player to do anything (spec: no nighttime tasks).
+The arrival time is the one number worth saying out loud: it tells you when the ship is due and that the
+night has an end.
+
+### S-09 · Shortcuts phrases
+Four phrases, each with the app name token: "Light the lamp in Nightstand", "Light the Nightstand lamp",
+"Goodnight Nightstand", "Start my night in Nightstand". The mix covers a command, a possessive form, a
+sign-off that people actually say at bedtime, and the spec's own wording. Short title "Light the Lamp", the
+beacon symbol, and the yellow tile, the nearest of the system's fixed tile colours to lamp gold.
+A "Good night, Nightstand" form with a comma was dropped: phrases are matched as spoken words, so punctuation
+adds nothing and risks a rejected phrase. The phrases are confirmed in the app's `Metadata.appintents` after the build.
+Whether Siri accepts each phrase at runtime can only be checked on the simulator/device.
+
+### S-10 · A button, not a toggle, in Control Center
+A toggle showing lit/unlit would invite switching the lamp *off*, and ending a night early is a deliberate act that
+belongs in the app (it costs the night). A plain `ControlWidgetButton` is the fastest honest bedtime path: Control
+Center, the Lock Screen's bottom corners, or the Action button.
