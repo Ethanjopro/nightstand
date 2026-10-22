@@ -60,6 +60,10 @@ struct DioramaCanvas: View {
             if !glows.isEmpty {
                 GlowLayer(spots: glows, palette: palette, camera: cam, intensity: palette.isNight ? GlowLayer.townAtNight : 0.8)
             }
+            if sky == .night || sky == .dusk {
+                // After dark the near water dissolves into black, as on the night painting.
+                NightCanvas.vignette(cam)
+            }
         }
         .frame(width: size.width, height: size.height, alignment: .topLeading)
         .clipped()

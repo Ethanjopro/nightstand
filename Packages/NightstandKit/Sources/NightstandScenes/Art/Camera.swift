@@ -61,6 +61,14 @@ extension SceneCamera {
     /// 158 pt square widget to a full-width header.
     static func diorama(_ size: CGSize) -> SceneCamera {
         let w = size.width, h = size.height
+        if w / max(h, 1) < 0.8 {
+            // Portrait: the home screen, full-bleed. The world spans the width, from the breakwater
+            // light (x −254) to the windmill's sails (+104), and the horizon sits low (64%), so the
+            // lamp lands near the middle, the harbor below it, and near water under the lamp
+            // control. The sky above is the header's. Widgets and the world view are never this tall.
+            let scale = w / 358
+            return SceneCamera(size: size, scale: scale, origin: CGPoint(x: 254 * scale, y: h * 0.64))
+        }
         // The heart of the world — cove, lighthouse, village — spans x −200…+100 and y −145…+55.
         // Fit that, then let wide frames show more sea on the left.
         let scale = min(w / 365, h / 235)
