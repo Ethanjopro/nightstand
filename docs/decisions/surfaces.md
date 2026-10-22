@@ -70,9 +70,10 @@ No `alertConfiguration` anywhere. Alerts light the screen; the brief's Do/Don't 
 ### S-07 · Lifetime
 - The controller throws `LiveActivityError.disabled` when Live Activities are off, before `Activity.request`, so
   `AppModel` shows its existing notice. The lamp is still lit; the night still counts.
-- Ending: when the night ends near wake-up (within `wakeGrace`, 30 min) the arrived scene stays up for 20 minutes; when the
-  player puts the lamp out early, or after a reset, it is dismissed at once. Lingering a night scene after the
-  player chose to stop would be clutter.
+- Ending: with a final scene (the ship's arrival) the activity is dismissed `.after(now + 20 min)`, so the arrived scene
+  lingers briefly; with none (a reset) it is dismissed at once. A refinement was tried and dropped: skipping the
+  linger when the player ends the night early. Debug "jump to morning" mid-night would then dismiss instantly, which
+  looks like a bug, and the final content doesn't say which kind of end it was.
 - `AppModel.endOrphanedActivities()` ends activities from any other night. Call it on launch.
 - Not restoring after the 8 h cap: the app is asleep overnight and could not restart it. The ended activity stays up to
   4 h more with timers running (platform-facts Q4), and everything in it is date-driven (D-02).
@@ -139,6 +140,11 @@ a ship held offshore "waits offshore", a lamp that went dark is "out for a while
 no run reads "A new run begins" (D-13) or, for a brand-new player, "Your first night". Best run sits beside the
 current one once it is 2 or more.
 
+Bedtime comes first: "can the lamp be lit now?" is asked before the morning story is shown, as if any finished night were
+already settled. A player who only ever uses the widget or the Control never opens the app, so an unresolved night or an
+unseen morning would otherwise hide the button for good. The intent resolves the old night first (`refresh()`), then
+lights the lamp. A finished night's *own* window never counts as lightable again, only a newer one.
+
 ### S-12 · Full-bleed painting, a few words with a scrim, one gold button
 - Reference points: Apple's own Weather and Photos widgets (a picture to the edge, words over it) and Flighty's
   widgets (one status, nothing else). Gold stays reserved for light: the button is the only gold thing on a widget,
@@ -178,6 +184,8 @@ that changes how the widget looks, in one go, then policy is `.atEnd`:
 - while the lamp is lit, every 30 minutes through the night (the safety net: the ship and clock move on their own
   between entries, but a fresh entry re-reads the lamp), plus the moments a spell ends by itself (a flicker steadies,
   a dark lamp is relit) and a late ship's arrival.
+While a finished night is still unresolved (or its morning unseen) the timeline also carries the *next* evening's
+lighting, dusk and bedtime entries, for the widget-only player above.
 A tonight-not-lit timeline is about 6 entries; a lit night is about 20. If every entry is already in the past (a night
 nobody has opened the app to resolve, long after wake-up), the policy is a 30-minute wait so the system doesn't spin on
 an empty timeline. The app reloads timelines whenever the game changes (lighting, a usage event, morning), which is

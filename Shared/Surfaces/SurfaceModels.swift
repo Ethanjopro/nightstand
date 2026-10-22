@@ -73,6 +73,20 @@ struct LighthouseEntry: TimelineEntry {
     var moment: LighthouseMoment {
         if !state.hasOnboarded { return .welcome }
 
+        // Could the lamp be lit now? Asked as if any finished night were already settled, so a player
+        // who only ever uses the widget still gets the bedtime button back that evening, even though
+        // the app (which resolves the night and shows "While you slept") hasn't run. The intent
+        // resolves the old night first, then lights the lamp.
+        var settled = state
+        if let night = state.activeNight, date >= night.window.end { settled.activeNight = nil }
+        let availability = NightEngine(calendar: calendar, clock: FixedClock(date)).availability(in: settled)
+        if case .ready(let window) = availability {
+            // A finished but unresolved night must not make its *own* window look lightable again
+            // (a schedule edited mid-night, or a DST shift, can leave the two a few minutes apart).
+            let isNewerNight = state.activeNight.map { NightKey(window: window, calendar: calendar) > $0.key } ?? true
+            if isNewerNight { return .ready(window) }
+        }
+
         if let night = state.activeNight {
             let peak = ledger?.peakLevel ?? .steady
             let arrival = Voyage.arrival(window: night.window, lamp: peak)
@@ -85,13 +99,13 @@ struct LighthouseEntry: TimelineEntry {
                                   window: night.window, arrival: arrival))
         }
 
+        // The morning's story stays until the lamp can be lit again, or the player has seen it in the app.
         if let result = state.unseenMorning {
             return .morning(.init(shipName: result.shipName, outcome: result.outcome, litAt: result.litAt,
                                   window: result.window, arrival: Voyage.arrival(window: result.window, lamp: result.peakLamp)))
         }
 
-        let engine = NightEngine(calendar: calendar, clock: FixedClock(date))
-        switch engine.availability(in: state) {
+        switch availability {
         case .ready(let window): return .ready(window)
         case .tooEarly(let opensAt, _): return .resting(opensAt: opensAt, kept: false)
         case .alreadyKept(let next): return .resting(opensAt: next.start.addingTimeInterval(-GameConstants.lightingOpensBeforeBedtime), kept: true)
@@ -227,6 +241,14 @@ enum LighthouseTimeline {
         add(window.end.addingTimeInterval(-45 * 60))                                      // the sky begins to warm
         add(window.end)                                                                   // wake-up
         add(window.end.addingTimeInterval(45 * 60))                                       // the morning settles
+
+        // Until the app settles a finished night, the widget still needs to know when the *next* evening opens.
+        if state.activeNight != nil || state.unseenMorning != nil {
+            let next = state.schedule.upcomingWindow(after: window.end.addingTimeInterval(3600), calendar: calendar)
+            add(next.start.addingTimeInterval(-GameConstants.lightingOpensBeforeBedtime))
+            add(next.start.addingTimeInterval(-2 * 3600))
+            add(next.start)
+        }
 
         if let night = state.activeNight {
             // Overnight: a steady beat, on the half hour so nothing drifts.
