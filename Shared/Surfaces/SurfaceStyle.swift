@@ -15,6 +15,8 @@ enum SurfaceStyle {
     static let lamp = Color(red: 1.0, green: 0.784, blue: 0.341)
     /// Ink #3F2630: text on gold and on cream (12.8:1).
     static let ink = Color(red: 0.247, green: 0.149, blue: 0.188)
+    /// Cream #FFF6EA: story text over a darkened picture.
+    static let cream = Color(red: 1.0, green: 0.965, blue: 0.918)
     /// Warm off-white for text over night art.
     static let moonlight = Color(red: 0.93, green: 0.90, blue: 0.86)
     /// Quiet secondary text over night art.
@@ -24,6 +26,11 @@ enum SurfaceStyle {
 
     static func label(_ size: CGFloat, weight: Font.Weight = .medium) -> Font {
         .system(size: size, weight: weight, design: .rounded)
+    }
+
+    /// New York: the voice of the story lines ("Marigold reached port"), as in the morning card.
+    static func story(_ size: CGFloat, weight: Font.Weight = .semibold) -> Font {
+        .system(size: size, weight: weight, design: .serif)
     }
 
     static func clock(_ size: CGFloat) -> Font {
