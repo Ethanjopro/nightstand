@@ -28,6 +28,10 @@ and compiles against the device SDK, but can only be exercised on a device (Stag
   - the lamp dims after the debug "Lamp dims" event.
 - **Morning ceremony**: the sunrise plays, then the "While you slept" card; "Good morning" returns home with the world grown.
 - **Surface gallery**: every widget family and Live Activity presentation, in colour and red night mode.
+- **Hold-to-light**: ring, haptics, synthesized bell, beam, then into the night, with no audio-session errors.
+- **Every debug-menu path**: flicker/dim/dark; jump to morning (clear, late and waiting-offshore cards); "End the night" with its confirmation; reset all state back to onboarding.
+- **Keeper's Log** (SwiftData) records each night. **World view**, **Settings** ("8 hours", scoring explainer) and the Lock Screen's "The Marigold reached port" after arrival all checked.
+- **Not tapped in the Simulator:** the widget's interactive "Light the lamp" button and the Control Center control. Adding widgets and controls to the Simulator's Home Screen is manual, so these were checked only by compiling and in the gallery. Both run the same `LightTheLampIntent` as the in-app path; tap them on the device in Stage 2.
 
 ## Stage 2 — device checkpoint (Ethan)
 

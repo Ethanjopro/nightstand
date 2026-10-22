@@ -114,7 +114,9 @@ final class AppModel {
     }
 
     /// Call on launch and whenever the app becomes active: catches up on the night.
-    /// Concurrent callers share one pass.
+    /// Concurrent callers share one pass. A caller arriving in the instant after a pass finishes
+    /// may await that finished pass instead of starting its own; the next trigger (timer, scene
+    /// change) catches up. That is deliberate: never let two passes resolve the same night.
     func refresh() async {
         if let inFlight = refreshInFlight {
             await inFlight.value

@@ -177,8 +177,7 @@ to end in the Simulator. Finally, two Opus code reviewers and a Fable design cri
 
 ### D-22 · What the review pass changed
 Two Opus code reviewers and a Fable design critic reviewed the merged app. Every finding was checked
-against the code before it was fixed. Records: D-23 below, A-14…A-19, X-28…X-34, S-18…S-21 and
-DT-12…DT-14.
+against the code before it was fixed. Records: A-14…A-19, X-28…X-34, S-18…S-21 and DT-12…DT-14.
 
 **Correctness**
 - `refresh()` runs one pass at a time, and resolving a night is idempotent per night. A losing

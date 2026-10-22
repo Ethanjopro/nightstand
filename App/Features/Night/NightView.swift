@@ -219,9 +219,10 @@ private struct NightControlButton: View {
 enum NightViewCopy {
     /// What ending now would mean for the ship, worked out with the same rules that will score it.
     static func endingConsequence(night: ActiveNight, ledger: UsageLedger?, at now: Date) -> String {
-        let coverage = NightScoring.coverage(window: night.window, litAt: night.litAt, endedAt: now)
-        let used = ledger?.total(before: now) ?? 0
-        switch NightScoring.outcome(peakLamp: LampLevel.forUsage(used), coverage: coverage) {
+        // Exactly the engine's scoring, including the time scale of fast-forward nights.
+        let score = NightScoring.score(window: night.window, litAt: night.litAt, endedAt: now,
+                                       ledger: ledger ?? UsageLedger(nightID: night.id), timeScale: night.timeScale)
+        switch score.outcome {
         case .clearNight, .briefGlance: return "The ship is nearly in. She'll still make port on time."
         case .lateArrival: return "The ship would come in late, but safe."
         case .waitedOffshore: return "The ship would wait offshore, safe, for your next good night."
