@@ -30,9 +30,13 @@ struct MorningView: View {
     var body: some View {
         GeometryReader { geo in
             let landscape = geo.size.width > geo.size.height
+            let closeUp = MorningSceneView.closeUp(sceneConfiguration(reveal: 1), in: Self.fullScreen(geo))
             ZStack(alignment: landscape ? .trailing : .bottom) {
                 DS.Morning.predawn.ignoresSafeArea()
                 scene
+                    // While the scene plays alone it is seen up close; it settles back to the full
+                    // painting together with the slide as the card rises.
+                    .scaleEffect(isCloseUp ? closeUp.scale : 1, anchor: closeUp.anchor)
                     .offset(sceneShift(in: geo.size, landscape: landscape))
                     .animation(calmMotion ? nil : DS.Morning.settle, value: beat >= .card)
                 if calmMotion {
@@ -54,13 +58,7 @@ struct MorningView: View {
 
     private var scene: some View {
         TimelineView(.animation(minimumInterval: nil, paused: revealDone || calmMotion)) { context in
-            MorningSceneView(MorningSceneConfiguration(
-                world: model.world,
-                outcome: result.outcome,
-                newPieceIDs: result.newPieceIDs,
-                shipName: result.shipName,
-                reveal: reveal(at: context.date),
-                rendering: .animated))
+            MorningSceneView(sceneConfiguration(reveal: reveal(at: context.date)))
         }
         .ignoresSafeArea()
         .contentShape(Rectangle())
@@ -68,6 +66,23 @@ struct MorningView: View {
         .accessibilityElement()
         .accessibilityLabel(MorningCopy.sceneDescription(result))
         .accessibilityAction(named: "Show the summary") { skip() }
+    }
+
+    private func sceneConfiguration(reveal: Double) -> MorningSceneConfiguration {
+        MorningSceneConfiguration(world: model.world, outcome: result.outcome, newPieceIDs: result.newPieceIDs,
+                                  shipName: result.shipName, reveal: reveal, rendering: .animated)
+    }
+
+    /// Close in on the ship tying up and the keeper's stretch until the card rises. The art works
+    /// out how close (up to 1.7× in portrait; landscape already shows them large). Reduce Motion
+    /// and VoiceOver keep the whole painting still.
+    private var isCloseUp: Bool { beat < .card && !calmMotion }
+
+    /// The scene ignores the safe area, so it is drawn (and zoomed) at the full screen's size.
+    private static func fullScreen(_ geo: GeometryProxy) -> CGSize {
+        let insets = geo.safeAreaInsets
+        return CGSize(width: geo.size.width + insets.leading + insets.trailing,
+                      height: geo.size.height + insets.top + insets.bottom)
     }
 
     /// The scene's choreography value. It advances linearly with time: the art maps its own
@@ -153,7 +168,7 @@ struct MorningView: View {
         await finishSummary(animation: .easeOut(duration: 0.6))
     }
 
-    /// The unlock line (one soft haptic and the chime as it settles), then the log and stats.
+    /// The unlock line (one soft haptic and the chime as it settles), then the stats.
     private func finishSummary(animation: Animation) async {
         if story.unlock != nil {
             guard await pause(0.35) else { return }
@@ -207,7 +222,6 @@ private struct MorningCard: View {
 
     @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 30
     @ScaledMetric(relativeTo: .body) private var storySize: CGFloat = 20
-    @ScaledMetric(relativeTo: .callout) private var logSize: CGFloat = 16
     @ScaledMetric(relativeTo: .footnote) private var metaSize: CGFloat = 13
     @ScaledMetric(relativeTo: .title3) private var statSize: CGFloat = 24
 
@@ -270,22 +284,15 @@ private struct MorningCard: View {
                 MorningUnlockLine(text: unlock, kind: pieceKind, shown: beat >= .unlock, calmMotion: calmMotion, size: storySize - 2)
             }
 
-            VStack(alignment: .leading, spacing: 14) {
-                Rectangle().fill(DS.Morning.hairline).frame(height: 1)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("Keeper's log")
-                        .font(DS.Font.label(metaSize))
-                        .foregroundStyle(DS.Morning.inkSecondary)
-                    Text(story.log)
-                        .font(DS.Font.story(logSize))
-                        .lineSpacing(4)
-                        .foregroundStyle(DS.Morning.ink.opacity(0.85))
-                        .fixedSize(horizontal: false, vertical: true)
+            // The keeper's log paragraph lives in the Keeper's Log; here it only restated the lines
+            // above, and leaving it out keeps the harbor in view over a shorter card.
+            if !stats.isEmpty {
+                VStack(alignment: .leading, spacing: 14) {
+                    Rectangle().fill(DS.Morning.hairline).frame(height: 1)
+                    MorningStatsRow(stats: stats, valueSize: statSize, labelSize: metaSize)
                 }
-                .accessibilityElement(children: .combine)
-                MorningStatsRow(stats: stats, valueSize: statSize, labelSize: metaSize)
+                .opacity(beat >= .details ? 1 : 0)
             }
-            .opacity(beat >= .details ? 1 : 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, padding)
@@ -355,7 +362,8 @@ private struct MorningStatsRow: View {
 
 enum MorningCopy {
     /// Nights in a row · best · ships in harbor. A zero is left out rather than shown as a loss:
-    /// after a dark night the first number is the ship waiting offshore, safe (brief §6).
+    /// after a dark night the first number is the ship waiting offshore, safe (brief §6). The best
+    /// run appears only when it says something the run doesn't (`HomeCopy.showsBest`).
     static func stats(result: NightResult, progress: WorldProgress) -> [MorningStat] {
         var stats: [MorningStat] = []
         if result.streakAfter > 0 {
@@ -363,7 +371,7 @@ enum MorningCopy {
         } else if progress.shipsWaiting > 0 {
             stats.append(MorningStat(value: progress.shipsWaiting, label: "waiting offshore"))
         }
-        if progress.bestStreak > 0 {
+        if HomeCopy.showsBest(progress.bestStreak, current: result.streakAfter) {
             stats.append(MorningStat(value: progress.bestStreak, label: "best run"))
         }
         if progress.shipsDocked > 0 {

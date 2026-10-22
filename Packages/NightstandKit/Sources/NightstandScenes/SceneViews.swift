@@ -34,6 +34,16 @@ public struct MorningSceneView: View {
     }
 }
 
+extension MorningSceneView {
+    /// A closer framing for while the scene plays alone, before the "While you slept" card:
+    /// the zoom and anchor for a `scaleEffect` on a view of `size`, so the ship tying up, the
+    /// keeper's stretch and anything new read on a portrait screen. `(1, .center)` when nothing
+    /// gains from it (landscape, or a subject that already fills the width).
+    public static func closeUp(_ configuration: MorningSceneConfiguration, in size: CGSize) -> (scale: CGFloat, anchor: UnitPoint) {
+        MorningCloseUp.framing(configuration, in: size)
+    }
+}
+
 /// `reveal` interpolates frame by frame inside `withAnimation`, so one animation plays the
 /// whole staged sunrise (sky, sun, ship, keeper, new pieces) in order.
 extension MorningSceneView: Animatable {
@@ -53,6 +63,12 @@ public struct WorldDioramaView: View {
             DioramaCanvas(configuration: configuration, size: geo.size)
         }
         .frame(idealWidth: 338, idealHeight: 354)
+    }
+
+    /// Where the painted lantern sits in a diorama of `size`, in the view's own coordinates.
+    /// The home screen starts the ignition beam here, so the light leaves the lighthouse.
+    public static func lampPoint(in size: CGSize) -> CGPoint {
+        SceneCamera.diorama(size).point(Geo.lamp)
     }
 }
 
