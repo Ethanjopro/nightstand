@@ -95,6 +95,8 @@ struct HomeView: View {
         .foregroundStyle(.white)
         .shadow(color: DS.Home.textShadow, radius: 10, y: 1)
         .opacity(ignitedAt == nil ? 1 : 0)
+        // Faded-out buttons must not open a sheet as the night begins.
+        .allowsHitTesting(ignitedAt == nil)
         .animation(.easeOut(duration: 0.8), value: ignitedAt)
         .animation(DS.Motion.gentle, value: model.notice)
     }
@@ -259,6 +261,13 @@ private struct HomeLampControl: View {
             if enabled { onIgnite() }
         }
         .onDisappear { holdTask?.cancel() }
+        // If lighting failed after ignition, the control comes back: unwind the full ring
+        // so it can be held again.
+        .onChange(of: enabled) { _, isEnabled in
+            if isEnabled && !pressing {
+                withAnimation(.spring(response: 0.45, dampingFraction: 1)) { progress = 0 }
+            }
+        }
     }
 
     private func begin() {
