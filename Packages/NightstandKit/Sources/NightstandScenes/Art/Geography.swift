@@ -85,12 +85,18 @@ enum Geo {
 
     /// Darker strata on the cliff face: a few short ledges, never a texture.
     static let ledges: Path = {
+        /// A long tapering sliver along a bedding plane: thickest in the middle, nothing at the ends.
+        func stratum(_ a: CGPoint, _ m: CGPoint, _ b: CGPoint, thickness t: CGFloat, seed: UInt64) -> Path {
+            .hand([a, pt((a.x + m.x) / 2, (a.y + m.y) / 2 - 0.2), m, pt((m.x + b.x) / 2, (m.y + b.y) / 2 - 0.2), b,
+                   pt((m.x + b.x) / 2, (m.y + b.y) / 2 + t * 0.7), pt(m.x, m.y + t), pt((a.x + m.x) / 2, (a.y + m.y) / 2 + t * 0.7)],
+                  wobble: 0.15, seed: seed, sharp: [0, 4], round: 0.6)
+        }
         var p = Path()
-        p.addPath(.hand([pt(-25, -24), pt(-18, -25.5), pt(-12, -24), pt(-18, -23)], wobble: 0.3, seed: 21))
-        p.addPath(.hand([pt(-29, -16), pt(-20, -17), pt(-14, -15.5), pt(-22, -14.6)], wobble: 0.3, seed: 22))
-        p.addPath(.hand([pt(-58, 3), pt(-48, 2), pt(-40, 4), pt(-50, 5)], wobble: 0.3, seed: 23))
-        p.addPath(.hand([pt(-60, 12), pt(-52, 11.4), pt(-46, 13.4), pt(-54, 14)], wobble: 0.3, seed: 24))
-        p.addPath(.hand([pt(-100, 34), pt(-84, 33), pt(-76, 36), pt(-92, 37)], wobble: 0.4, seed: 25))
+        p.addPath(stratum(pt(-24, -21.6), pt(-6, -20.8), pt(16, -22), thickness: 1.5, seed: 21))
+        p.addPath(stratum(pt(-46, -4.6), pt(-18, -3.8), pt(10, -5.2), thickness: 1.7, seed: 22))
+        p.addPath(stratum(pt(-60, 11), pt(-30, 12), pt(2, 10.6), thickness: 1.6, seed: 23))
+        p.addPath(stratum(pt(-124, 28.4), pt(-96, 29), pt(-68, 28), thickness: 1.4, seed: 24))
+        p.addPath(stratum(pt(-46, 40), pt(-8, 41.2), pt(34, 39.6), thickness: 1.9, seed: 25))
         return p
     }()
 
