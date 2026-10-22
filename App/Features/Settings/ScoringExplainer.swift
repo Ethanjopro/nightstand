@@ -32,7 +32,7 @@ struct ScoringExplainer: View {
 
             ForEach(rows) { row in
                 HStack(alignment: .firstTextBaseline, spacing: 14) {
-                    LampDot(level: row.level, size: 16)
+                    ShellLampDot(level: row.level, size: 16)
                         .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(row.when)

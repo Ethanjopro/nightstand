@@ -132,6 +132,8 @@ private struct WelcomePage: View {
     @State private var showsTitle = false
     @State private var showsLine = false
     @State private var showsButton = false
+    /// One moment for the scene's voyage, so re-rendering doesn't hand the art a new configuration.
+    @State private var now = Date()
 
     var body: some View {
         ZStack {
@@ -165,7 +167,7 @@ private struct WelcomePage: View {
                 .accessibilityElement(children: .combine)
 
                 Button("Begin", action: onBegin)
-                    .buttonStyle(PillButtonStyle())
+                    .buttonStyle(ShellPillButtonStyle())
                     .padding(.horizontal, 28)
                     .padding(.bottom, 16)
                     .opacity(showsButton ? 1 : 0)
@@ -176,8 +178,7 @@ private struct WelcomePage: View {
     }
 
     private func scene(lamp: LampLevel) -> some View {
-        let now = Date()
-        return NightSceneView(NightSceneConfiguration(
+        NightSceneView(NightSceneConfiguration(
             world: .empty, lamp: lamp,
             voyage: now.addingTimeInterval(-2 * 3600)...now.addingTimeInterval(6 * 3600),
             wake: now.addingTimeInterval(6 * 3600),
@@ -348,7 +349,7 @@ private struct ScreenTimePage: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
 
             Button("Not now, use in-app mode") { onFinished(false) }
-                .buttonStyle(QuietButtonStyle())
+                .buttonStyle(ShellQuietButtonStyle())
                 .padding(.bottom, 8)
         }
     }
@@ -402,7 +403,7 @@ private struct OnboardingScroll<Content: View>: View {
         .scrollDisabled(scrollLocked)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button(button, action: action)
-                .buttonStyle(PillButtonStyle())
+                .buttonStyle(ShellPillButtonStyle())
                 .disabled(!enabled)
                 .padding(.horizontal, 28)
                 .padding(.top, 10)

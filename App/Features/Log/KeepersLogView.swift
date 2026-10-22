@@ -97,7 +97,7 @@ struct KeepersLogView: View {
 
     private var emptyState: some View {
         VStack(spacing: 14) {
-            LampDot(level: .steady, size: 22)
+            ShellLampDot(level: .steady, size: 22)
             Text("The log is empty")
                 .font(DS.Shell.serif(.title3))
                 .foregroundStyle(DS.Color.moonlight)
@@ -118,7 +118,7 @@ private struct LogRow: View {
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 14) {
-            LampDot(level: entry.glyphLevel, size: 14)
+            ShellLampDot(level: entry.glyphLevel, size: 14)
                 .alignmentGuide(.firstTextBaseline) { $0[VerticalAlignment.center] + 4 }
             VStack(alignment: .leading, spacing: 3) {
                 Text(LogFormat.dateLine(for: entry))
@@ -148,7 +148,7 @@ private struct LogPageView: View {
                     Text(LogFormat.pageTitle(for: entry))
                         .font(DS.Shell.ui(.footnote))
                         .foregroundStyle(DS.Shell.secondary)
-                    LampDot(level: entry.glyphLevel, size: 22)
+                    ShellLampDot(level: entry.glyphLevel, size: 22)
                 }
 
                 VStack(alignment: .leading, spacing: 14) {

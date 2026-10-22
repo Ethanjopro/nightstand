@@ -46,7 +46,7 @@ extension DS {
 
 /// The lamp as a dot: gold glow for a steady lamp, fading as it flickers and dims, a hollow ring when
 /// it is out. Used wherever a screen needs to say "how the lamp did" without words.
-struct LampDot: View {
+struct ShellLampDot: View {
     var level: LampLevel
     var size: CGFloat = 18
 
@@ -67,7 +67,7 @@ struct LampDot: View {
 
 /// Primary and secondary pill buttons for the shell screens. Primary is a pale moonlight pill with ink
 /// text (never gold: gold means light).
-struct PillButtonStyle: ButtonStyle {
+struct ShellPillButtonStyle: ButtonStyle {
     var prominent = true
     @Environment(\.isEnabled) private var isEnabled
 
@@ -86,7 +86,7 @@ struct PillButtonStyle: ButtonStyle {
 }
 
 /// A quiet text-only button ("Back", "Not now").
-struct QuietButtonStyle: ButtonStyle {
+struct ShellQuietButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(DS.Shell.ui(.subheadline))
