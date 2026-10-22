@@ -194,3 +194,23 @@ Known unknowns these decide: (1) wrap-around schedule; (2) immediate start when 
 interval; (3) the monitor's view of Live Activities; (4) real callback timing/lag when the phone is locked
 and idle; (5) whether a force-quit app still gets threshold callbacks written to the ledger (it should —
 that is why the monitor, not the app, writes).
+
+---
+
+## Review pass
+
+### DT-12 · The first half is measured to the second DeviceActivity sees, and each half starts on its own
+Two faults in the split fallback (DT-03), both found in review:
+
+- **The 15-minute minimum counted the wrong end.** The pre-midnight half is handed `23:59:59` as its end, so a
+  bedtime of 23:45 leaves 14:59 (below DeviceActivity's minimum, `intervalTooShort`) although the span to midnight
+  is exactly fifteen minutes. `ScreenTimeSegmentPlan.intervalLength` is the length DeviceActivity will really see
+  (one second short of `end` for `.beforeMidnight`), and the plan is filtered on that. `end` stays midnight, so the
+  halves still meet and the monitor's carry arithmetic is untouched. Tests pin 23:45 (only `.b`) against 23:44 (both).
+- **One refused half no longer drops the other.** `begin` used to `try` each segment in turn, so a rejection of `.a`
+  threw before `.b` was tried and the lamp watched nothing. `ScreenTimePlan.startEach` (Core, so a test can drive
+  it with a throwing closure) tries every segment and returns a report of what started and what failed. The
+  detector logs each refusal, logs "watching b only; the rest of the night is not covered" for a partial start,
+  and throws only if **nothing** started, so `AppModel.lightLamp` still falls back to the in-app detector with a
+  notice in that case and only that case. The wrap-around fallback (DT-03) runs under the same rule: it is taken
+  when the single schedule was refused with a shape error and nothing else is watching.

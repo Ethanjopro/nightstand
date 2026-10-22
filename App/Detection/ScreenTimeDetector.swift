@@ -76,15 +76,23 @@ final class ScreenTimeDetector: PhoneUseDetector {
         // otherwise count toward DeviceActivity's 20-activity limit for good.
         center.stopMonitoring(center.activities.filter { ScreenTimeProtocol.isOurs($0.rawValue) })
 
-        do {
-            try begin(plan, selection: selection, center: center)
-        } catch let error as DeviceActivityCenter.MonitoringError
-            where Self.overnightStrategy == .singleSchedule && ScreenTimePlan.crossesMidnight(night, calendar: calendar) && Self.isScheduleShapeError(error) {
+        var report = begin(plan, selection: selection, center: center)
+
+        if report.started.isEmpty, Self.overnightStrategy == .singleSchedule, ScreenTimePlan.crossesMidnight(night, calendar: calendar),
+           let refusal = report.firstError as? DeviceActivityCenter.MonitoringError, Self.isScheduleShapeError(refusal) {
             // The wrap-around schedule was refused. Use the documented fallback instead.
-            note("single overnight schedule refused (\(error)); splitting at midnight")
+            note("single overnight schedule refused (\(refusal)); splitting at midnight")
             stopMonitoring(night)
             let split = ScreenTimePlan.segments(for: night, now: Date(), strategy: .splitAtMidnight, calendar: calendar)
-            try begin(split, selection: selection, center: center)
+            report = begin(split, selection: selection, center: center)
+            if report.started.isEmpty { throw report.firstError ?? refusal }
+        }
+
+        // Each schedule starts on its own, so one refused half of a split night leaves the other
+        // half watching. Only a night with nothing watching it is an error.
+        if report.started.isEmpty, let error = report.firstError { throw error }
+        if !report.failures.isEmpty {
+            note("watching \(report.started.map(\.segment.rawValue).joined(separator: ", ")) only; the rest of the night is not covered")
         }
     }
 
@@ -98,7 +106,8 @@ final class ScreenTimeDetector: PhoneUseDetector {
 
     // MARK: Internals
 
-    private func begin(_ plan: [ScreenTimeSegmentPlan], selection: FamilyActivitySelection, center: DeviceActivityCenter) throws {
+    /// Starts each schedule independently and reports what started and what was refused.
+    private func begin(_ plan: [ScreenTimeSegmentPlan], selection: FamilyActivitySelection, center: DeviceActivityCenter) -> ScreenTimeStartReport {
         // Events are cumulative within one interval, one per threshold, all over the same selection.
         // `includesPastActivity: false` so only use after the lamp is lit counts.
         var events: [DeviceActivityEvent.Name: DeviceActivityEvent] = [:]
@@ -111,7 +120,7 @@ final class ScreenTimeDetector: PhoneUseDetector {
                 includesPastActivity: false)
         }
 
-        for segment in plan {
+        let report = ScreenTimePlan.startEach(plan) { segment in
             let name = DeviceActivityName(segment.activityName)
             // `repeats: false`: the schedule ends by itself at wake-up even if the app never runs again.
             let schedule = DeviceActivitySchedule(intervalStart: segment.intervalStart, intervalEnd: segment.intervalEnd, repeats: false)
@@ -122,6 +131,10 @@ final class ScreenTimeDetector: PhoneUseDetector {
             note("scheduled \(segment.segment.rawValue) \(Self.clock(segment.intervalStart))-\(Self.clock(segment.intervalEnd)), "
                  + "\(events.count) events, system's next interval: \(next.map { "\($0.start.formatted(.dateTime.hour().minute())) to \($0.end.formatted(.dateTime.hour().minute()))" } ?? "none")")
         }
+        for failure in report.failures {
+            note("could not schedule \(failure.plan.segment.rawValue) (\(failure.error))")
+        }
+        return report
     }
 
     /// Errors that mean "this schedule's shape is wrong", as opposed to "not allowed" or "too many".
