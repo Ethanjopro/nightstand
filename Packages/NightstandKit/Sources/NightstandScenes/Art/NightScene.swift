@@ -83,7 +83,7 @@ struct NightCanvas: View {
                 PaintingView(world.harbor, palette: palette, camera: cam)
                 voyage(cam, moves: moves)
                 PaintingView(world.front, palette: palette, camera: cam)
-                GlowLayer(spots: world.glows + waitingGlows, palette: palette, camera: cam)
+                GlowLayer(spots: world.glows + waitingGlows, palette: palette, camera: cam, intensity: GlowLayer.townAtNight)
                 Self.vignette(cam)
             }
             // The painting is described once; the clock and caption read as themselves.
@@ -228,8 +228,10 @@ struct ShipOnVoyage: View {
         ZStack(alignment: .topLeading) {
             PaintingView(Ships.painting(.voyager, at: w, scale: scale, night: palette.isNight), palette: palette, camera: camera)
             if palette.isNight, let l = Ships.lightPoint(.voyager, at: w, scale: scale) {
+                // Tonight's ship carries the lamp's gold, as the Lock Screen's running light does;
+                // the town's lights sit a step lower.
                 GlowLayer(spots: [GlowSpot(point: l, radius: 3.4, ink: .lampGlow)], palette: palette, camera: camera)
-                PaintingView({ var p = Painting(); p.fill(.blob(center: l, radius: 1.1, seed: 9), .window); return p }(),
+                PaintingView({ var p = Painting(); p.fill(.blob(center: l, radius: 1.1, seed: 9), .lampGlow); return p }(),
                              palette: palette, camera: camera)
             }
         }

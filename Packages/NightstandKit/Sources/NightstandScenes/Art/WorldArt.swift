@@ -10,6 +10,10 @@ import NightstandCore
 ///   harbor  → the cliff's foot (pier, boathouse, breakwater and its light),
 ///   village → the plateau beside the lighthouse and the path down the face,
 ///   town    → the terrace, the quay, the hill behind, and the sky over it (kites).
+///
+/// Light rule: lamp gold (`lampCore`, `lampGlow`) belongs to the lantern. Every pane, street lamp,
+/// pier lamp and riding light paints and glows in `.window`, one step lower, so the town never
+/// outshines the lamp (brief §2a).
 struct WorldArt {
     var back = Painting()      // hill and the buildings standing on it
     var cove = Painting()      // boats at anchor (behind the harbor works)
@@ -86,7 +90,7 @@ struct WorldArt {
                                               door: -50.5, windows: [-54.2, -46.8], chimney: (-46, 0.2), seed: 341), night: night))
             land.line(Path { $0.move(to: pt(-43, -19)); $0.addLine(to: pt(-39.6, -19)) }, .ironwork, width: 0.8)
             land.fill(.blob(center: pt(-39.6, -16.8), radius: 1.5, wobble: 0.05, seed: 342), .window)
-            if night { glows.append(GlowSpot(point: pt(-39.6, -16.8), radius: 5, ink: .lampGlow)) }
+            if night { glows.append(GlowSpot(point: pt(-39.6, -16.8), radius: 5, ink: .window)) }
         }
         if has("town.square") {
             for (i, x) in [CGFloat(-39), -33.2].enumerated() {
@@ -157,7 +161,7 @@ struct WorldArt {
             for (i, base) in [pt(12.4, -40), pt(50.6, -40), pt(67.6, -40.2), pt(-31.4, -10), pt(-63, 22)].enumerated() {
                 land.line(Path { $0.move(to: base); $0.addLine(to: pt(base.x, base.y - 7)) }, .ironwork, width: 0.7)
                 land.fill(.blob(center: pt(base.x, base.y - 7.6), radius: 1.1, wobble: 0.05, seed: 460 + UInt64(i)), .window)
-                if night { glows.append(GlowSpot(point: pt(base.x, base.y - 7.6), radius: 4.2, ink: .lampGlow)) }
+                if night { glows.append(GlowSpot(point: pt(base.x, base.y - 7.6), radius: 4.2, ink: .window)) }
             }
         }
 
@@ -175,7 +179,7 @@ struct WorldArt {
             for (i, x) in [Geo.pierEnd + 4, -160, -136].enumerated() {
                 harbor.line(Path { $0.move(to: pt(x, Geo.pierDeck - 1.4)); $0.addLine(to: pt(x, Geo.pierDeck - 11)) }, .ironwork, width: 0.8)
                 harbor.fill(.blob(center: pt(x, Geo.pierDeck - 11.8), radius: 1.3, wobble: 0.05, seed: 510 + UInt64(i)), .window)
-                if night { glows.append(GlowSpot(point: pt(x, Geo.pierDeck - 11.8), radius: 5, ink: .lampGlow)) }
+                if night { glows.append(GlowSpot(point: pt(x, Geo.pierDeck - 11.8), radius: 5, ink: .window)) }
             }
         }
         if has("ship.rowboat") { harbor.append(Ships.painting(.rowboat, at: pt(-134, 27.4), scale: 1, night: night)) }
@@ -203,8 +207,10 @@ struct WorldArt {
         }
         if has("harbor.beacon") {
             let bx = Geo.breakwaterEnd - 3
+            // At night the little tower is a dark silhouette against the sea, like the hulls, so its
+            // green light reads above it and only the lighthouse stands out as a lit tower.
             front.fill(.hand([pt(bx - 3.6, Geo.breakwaterY + 1.4), pt(bx - 2.6, 33), pt(bx + 2.6, 33), pt(bx + 3.6, Geo.breakwaterY + 1.4)],
-                             wobble: 0.15, seed: 621, sharp: [0, 3]), .tower)
+                             wobble: 0.15, seed: 621, sharp: [0, 3]), night ? .rock : .tower)
             front.fill(.hand([pt(bx - 2.2, 33.4), pt(bx - 2.2, 29.4), pt(bx + 2.2, 29.4), pt(bx + 2.2, 33.4)], seed: 622, sharp: [0, 1, 2, 3]), .beacon)
             front.fill(.hand([pt(bx - 3, 29.6), pt(bx, 26.6), pt(bx + 3, 29.6)], seed: 623, sharp: [0, 1, 2]), .ironwork)
             front.fill(.hand([pt(bx - 2.9, 40), pt(bx + 3.2, 40.3), pt(bx + 3.3, 37.4), pt(bx - 2.7, 37.2)], seed: 624, sharp: [0, 1, 2, 3]), .stripe)
