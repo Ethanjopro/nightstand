@@ -15,6 +15,9 @@ public struct NightSceneView: View {
             NightCanvas(configuration: configuration, size: geo.size)
         }
         .background(Color.black)
+        // With no height proposed (a Live Activity sizing itself), take the Lock Screen
+        // band: 160 pt is the HIG maximum and what this layout is drawn for.
+        .frame(idealWidth: 374, idealHeight: 160)
     }
 }
 
@@ -27,6 +30,7 @@ public struct MorningSceneView: View {
         GeometryReader { geo in
             MorningCanvas(configuration: configuration, size: geo.size)
         }
+        .frame(idealWidth: 393, idealHeight: 852)
     }
 }
 
@@ -48,6 +52,7 @@ public struct WorldDioramaView: View {
         GeometryReader { geo in
             DioramaCanvas(configuration: configuration, size: geo.size)
         }
+        .frame(idealWidth: 338, idealHeight: 354)
     }
 }
 

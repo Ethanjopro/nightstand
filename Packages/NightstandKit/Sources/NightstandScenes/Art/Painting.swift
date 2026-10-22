@@ -105,22 +105,31 @@ struct Painting {
 
 /// Draws a painting through a camera.
 struct PaintingView: View {
-    /// Already coloured and merged: consecutive marks that resolve to the same colour share one
-    /// path (at night most roofs, walls and timber share a step, so this collapses a lot).
+    /// Already coloured and merged. Each mark joins the latest earlier run of the same colour,
+    /// provided nothing drawn in between overlaps it — painter's order is unchanged where it
+    /// matters, and every window pane, wall and roof of one colour becomes one view. That keeps
+    /// the town stage small enough for a Live Activity archive.
     let runs: [(path: Path, color: Color, opacity: Double)]
     let camera: SceneCamera
 
     init(_ painting: Painting, palette: ScenePalette, camera: SceneCamera) {
-        var runs: [(path: Path, color: Color, opacity: Double)] = []
+        var runs: [(path: Path, color: Color, opacity: Double, bounds: CGRect)] = []
         for m in painting.marks {
             let c = palette.color(m.ink)
-            if let last = runs.last, last.color == c, last.opacity == m.opacity {
-                runs[runs.count - 1].path.addPath(m.path)
+            let box = m.path.boundingRect
+            var target: Int?
+            for i in stride(from: runs.count - 1, through: 0, by: -1) {
+                if runs[i].color == c && runs[i].opacity == m.opacity { target = i; break }
+                if runs[i].bounds.intersects(box) { break }
+            }
+            if let i = target {
+                runs[i].path.addPath(m.path)
+                runs[i].bounds = runs[i].bounds.union(box)
             } else {
-                runs.append((m.path, c, m.opacity))
+                runs.append((m.path, c, m.opacity, box))
             }
         }
-        self.runs = runs
+        self.runs = runs.map { ($0.path, $0.color, $0.opacity) }
         self.camera = camera
     }
 

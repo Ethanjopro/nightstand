@@ -11,7 +11,7 @@ struct DioramaCanvas: View {
         let cam = SceneCamera.diorama(size)
         let sky = configuration.sky
         let palette = ScenePalette.diorama(sky)
-        let world = WorldArt(world: configuration.world, palette: palette)
+        let world = WorldArt.cached(world: configuration.world, palette: palette)
         let (waiting, waitingGlows) = WorldArt.waiting(count: configuration.world.shipsWaiting, night: palette.isNight)
         // The lamp burns whenever it's been lit; by day it rests.
         let lamp: LampLevel = configuration.lamp ?? (sky == .day ? .dark : .steady)

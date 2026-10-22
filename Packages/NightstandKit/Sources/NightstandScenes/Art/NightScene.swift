@@ -41,7 +41,7 @@ struct NightCanvas: View {
 
     var body: some View {
         let cam = camera
-        let world = WorldArt(world: configuration.world, palette: palette)
+        let world = WorldArt.cached(world: configuration.world, palette: palette)
         let (waiting, waitingGlows) = WorldArt.waiting(count: configuration.world.shipsWaiting, night: true)
         let type = NightTypeLayout.make(cam)
         let moves = configuration.rendering == .animated && !reduceMotion
@@ -141,12 +141,19 @@ struct NightCanvas: View {
             switch configuration.rendering {
             case .still:
                 glow.appears(at: dawnStart)
+            case .animated where configuration.at == nil:
+                // In the app on a real night the glow has to keep up with the clock.
+                TimelineView(.everyMinute) { ctx in
+                    glow.opacity(Self.dawn(ctx.date, start: dawnStart))
+                }
             case .animated, .snapshot:
-                let now = configuration.at ?? Date()
-                let t = now.timeIntervalSince(dawnStart) / (45 * 60)
-                if t > 0 { glow.opacity(min(1, t)) }
+                glow.opacity(Self.dawn(configuration.at ?? Date(), start: dawnStart))
             }
         }
+    }
+
+    static func dawn(_ now: Date, start: Date) -> Double {
+        min(1, max(0, now.timeIntervalSince(start) / (45 * 60)))
     }
 
     // MARK: The voyage
@@ -175,15 +182,14 @@ struct NightCanvas: View {
     // MARK: Type
 
     private func typeBlock(_ t: NightTypeLayout) -> some View {
-        let live = configuration.rendering == .still
-        return VStack(alignment: t.alignment, spacing: -t.clockSize * 0.1) {
+        VStack(alignment: t.alignment, spacing: -t.clockSize * 0.1) {
             SceneClockText(configuration.clock)
                 .font(.system(size: t.clockSize, weight: .medium, design: .rounded))
                 .foregroundStyle(palette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if let caption = configuration.caption {
-                SceneCaptionText(caption, at: live ? nil : (configuration.at ?? Date()))
+                captionText(caption)
                     .font(.system(size: t.captionSize, weight: .medium, design: .rounded))
                     .foregroundStyle(palette.inkSoft)
                     .lineLimit(1)
@@ -192,6 +198,19 @@ struct NightCanvas: View {
         }
         .frame(width: t.width, alignment: t.alignment == .leading ? .leading : .center)
         .offset(x: t.origin.x, y: t.origin.y)
+    }
+
+    /// Widgets and the Live Activity let the system keep the caption current; the app ticks it
+    /// once a minute ("Lamp lit 3h 12m"); snapshots and fast-forward nights use `at`.
+    @ViewBuilder private func captionText(_ caption: SceneCaption) -> some View {
+        switch configuration.rendering {
+        case .still:
+            SceneCaptionText(caption)
+        case .animated where configuration.at == nil:
+            TimelineView(.everyMinute) { ctx in SceneCaptionText(caption, at: ctx.date) }
+        case .animated, .snapshot:
+            SceneCaptionText(caption, at: configuration.at ?? Date())
+        }
     }
 }
 

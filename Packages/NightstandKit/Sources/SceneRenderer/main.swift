@@ -79,8 +79,9 @@ func main() {
         let outcomes: [NightOutcome] = NightOutcome.allCases
         for outcome in outcomes {
             let world = WorldSnapshot.lighthouse(ships: 12, waiting: outcome == .waitedOffshore ? 1 : 0)
-            let newPieces = outcome.shipDocked ? ["village.cottage.red"] : []
-            for reveal in [0, 0.35, 0.65, 1.0] {
+            // The twelfth ship built the garden this morning (it gets the entrance).
+            let newPieces = outcome.shipDocked ? [LighthouseWorld.catalog[11].id] : []
+            for reveal in [0, 0.35, 0.65, 0.9, 1.0] {
                 let config = MorningSceneConfiguration(world: world, outcome: outcome, newPieceIDs: newPieces, reveal: reveal, rendering: .snapshot)
                 let tag = "\(outcome.rawValue)-\(Int(reveal * 100))"
                 render(MorningSceneView(config), size: CGSize(width: 393, height: 852), to: file("morning-portrait-\(tag)"))
@@ -131,6 +132,7 @@ func main() {
     }
     if groups.contains("audit") {
         print(NightContrastAudit.report())
+        print(NightComplexityAudit.report(world: .lighthouse(ships: 24, waiting: 4)))
     }
     if groups.contains("probe") {
         // What the live (system-updated) caption formats look like.

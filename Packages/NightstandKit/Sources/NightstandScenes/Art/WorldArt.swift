@@ -226,6 +226,25 @@ struct WorldArt {
         }
     }
 
+    // MARK: Cache
+    //
+    // The morning scene is Animatable, so its body runs every frame while `reveal` animates;
+    // building the world's paths is the expensive part, and it only depends on these inputs.
+    private static var cache: [String: WorldArt] = [:]
+    private static let cacheLock = NSLock()
+
+    static func cached(world: WorldSnapshot, palette: ScenePalette, excluding hidden: Set<String> = [], base: Bool = true) -> WorldArt {
+        let key = [world.unlockedPieceIDs.joined(separator: ","), hidden.sorted().joined(separator: ","), "\(base)",
+                   "\(palette.isNight)", "\(palette.windowLit)", palette.sky.description].joined(separator: "|")
+        cacheLock.lock()
+        defer { cacheLock.unlock() }
+        if let hit = cache[key] { return hit }
+        let art = WorldArt(world: world, palette: palette, excluding: hidden, base: base)
+        if cache.count > 24 { cache.removeAll() }
+        cache[key] = art
+        return art
+    }
+
     /// Up to four ships that waited out a dark night, anchored beyond the bay rocks.
     static func waiting(count: Int, night: Bool) -> (Painting, [GlowSpot]) {
         var p = Painting()

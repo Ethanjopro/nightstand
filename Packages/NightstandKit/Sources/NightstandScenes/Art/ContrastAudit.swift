@@ -1,4 +1,5 @@
 import SwiftUI
+import NightstandCore
 
 /// Checks the night palette the way StandBy's red night mode sees it: hue is thrown away, grey
 /// value (Rec. 709 luma of the sRGB value) becomes red. Mirrors `standByNightMode()`, which is
@@ -67,4 +68,27 @@ public enum NightContrastAudit {
     }
 
     static func contrast(_ a: Double, _ b: Double) -> Double { (max(a, b) + 0.05) / (min(a, b) + 0.05) }
+}
+
+/// How heavy the night painting is for a Live Activity archive: the number of drawn views
+/// (merged runs) and path elements at the busiest stage.
+public enum NightComplexityAudit {
+    public static func report(world: WorldSnapshot) -> String {
+        let palette = ScenePalette.night
+        let cam = SceneCamera.night(CGSize(width: 374, height: 160))
+        let art = WorldArt(world: world, palette: palette)
+        let (waiting, glowsWaiting) = WorldArt.waiting(count: world.shipsWaiting, night: true)
+        let layers = [NightCanvas.far(waiting: waiting), art.cove, art.back, art.land,
+                      Lighthouse.painting(lamp: .steady, palette: palette), art.harbor,
+                      Ships.painting(.voyager, at: Geo.berth, night: true), art.front]
+        var views = 0, elements = 0
+        for layer in layers {
+            let runs = PaintingView(layer, palette: palette, camera: cam).runs
+            views += runs.count
+            for run in runs { run.path.forEach { _ in elements += 1 } }
+        }
+        let glows = art.glows.count + glowsWaiting.count
+        return "Night painting at \(world.unlockedPieceIDs.count) pieces, \(world.shipsWaiting) waiting: "
+            + "\(views) path views, \(elements) path elements, \(glows) glows"
+    }
 }

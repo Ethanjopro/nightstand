@@ -26,8 +26,8 @@ struct MorningCanvas: View {
         let warm = Self.smooth(r / 0.35)
         let entrance = Self.smooth((r - 0.8) / 0.2)
         let newIDs = Set(configuration.newPieceIDs.filter { configuration.world.has($0) })
-        let world = WorldArt(world: configuration.world, palette: palette, excluding: newIDs)
-        let fresh = WorldArt(world: Self.only(newIDs, of: configuration.world), palette: palette, base: false)
+        let world = WorldArt.cached(world: configuration.world, palette: palette, excluding: newIDs)
+        let fresh = WorldArt.cached(world: Self.only(newIDs, of: configuration.world), palette: palette, base: false)
         let waitingCount = configuration.outcome == .waitedOffshore ? max(1, configuration.world.shipsWaiting) : configuration.world.shipsWaiting
         let (waiting, _) = WorldArt.waiting(count: waitingCount, night: false)
         let moves = configuration.rendering == .animated && !reduceMotion
