@@ -10,6 +10,8 @@ configs:
   Debug: debug
   Release: release
   Device: debug
+  # Release-style, with the Family Controls entitlements: what "Nightstand Device" archives.
+  Device Release: release
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -21,6 +23,8 @@ settings:
   configs:
     Device:
       SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG DEVICE_BUILD"
+    Device Release:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEVICE_BUILD"
 packages:
   NightstandKit:
     path: Packages/NightstandKit
@@ -71,6 +75,8 @@ targets:
         Release:
           CODE_SIGN_ENTITLEMENTS: Config/Nightstand.entitlements
         Device:
+          CODE_SIGN_ENTITLEMENTS: Config/Nightstand-Device.entitlements
+        Device Release:
           CODE_SIGN_ENTITLEMENTS: Config/Nightstand-Device.entitlements
   NightstandWidgets:
     type: app-extension
@@ -127,6 +133,8 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Config/Monitor.entitlements
         Device:
           CODE_SIGN_ENTITLEMENTS: Config/Monitor-Device.entitlements
+        Device Release:
+          CODE_SIGN_ENTITLEMENTS: Config/Monitor-Device.entitlements
 schemes:
   Nightstand:
     build:
@@ -155,5 +163,7 @@ schemes:
       config: Device
       targets:
         - package: NightstandKit/NightstandCoreTests
+    profile:
+      config: Device Release
     archive:
-      config: Release
+      config: Device Release

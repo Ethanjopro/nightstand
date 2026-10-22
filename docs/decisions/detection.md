@@ -232,3 +232,14 @@ Two faults in how Settings showed and opened Screen Time (DT-08, DT-10):
   In Settings the way out reads "Keep current setting", the declined and unavailable lines say "leave things as they are" and
   "Nothing has changed", and when Screen Time can't run the primary button is the only exit (no duplicate). `onFinished(false)`
   there leaves the preference, the selection and the detector exactly as they were.
+
+### DT-14 · "Nightstand Device" archives with Family Controls, in a release-style configuration
+The scheme's Run and Test used the debug-style `Device` configuration (Family Controls entitlements, `DEVICE_BUILD`), but
+its Archive pointed at plain `Release`, which carries only the App Group. An archive made from "Nightstand Device"
+therefore shipped without Family Controls: Screen Time would report `notAllowed` for good and nothing in the build would
+say why. `project.yml` now has a fourth configuration, **`Device Release`** (release-style, optimised, no `DEBUG`), with
+`Config/Nightstand-Device.entitlements` on the app, `Config/Monitor-Device.entitlements` on the monitor and the
+`DEVICE_BUILD` condition, and the scheme's Archive and Profile actions use it. Run and Test keep `Device`. Checked with
+`-showBuildSettings` for each target and configuration (the partial name match XcodeGen does for `configs:` keys, where
+`Release` and `Device` both occur in `Device Release`, resolves to the full-name entry), and both schemes build; the
+Device Release configuration compiles too. An actual archive needs a team, so it stays on the Stage 2 list (PLAN.md).
