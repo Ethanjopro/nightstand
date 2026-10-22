@@ -30,7 +30,7 @@ struct StarsLayer: View {
     var maxCount = 26
 
     var body: some View {
-        let groups = Self.stars(camera: camera, avoid: avoid, maxCount: maxCount)
+        let groups = Self.cachedStars(camera: camera, avoid: avoid, maxCount: maxCount)
         ZStack {
             ForEach(0..<3, id: \.self) { g in
                 groups[g].fill(color).opacity(opacity * level(g))
@@ -44,6 +44,21 @@ struct StarsLayer: View {
         guard let twinkle else { return [1, 0.75, 0.55][g] }
         let phase = (twinkle + Double(g) / 3) * 2 * .pi
         return 0.55 + 0.4 * (0.5 + 0.5 * sin(phase))
+    }
+
+    // Animated scenes redraw every frame; the star field only depends on the framing.
+    private static var starCache: [String: [Path]] = [:]
+    private static let starLock = NSLock()
+
+    static func cachedStars(camera: SceneCamera, avoid: [CGRect], maxCount: Int) -> [Path] {
+        let key = "\(camera.size)|\(camera.scale)|\(camera.origin)|\(avoid)|\(maxCount)"
+        starLock.lock()
+        defer { starLock.unlock() }
+        if let hit = starCache[key] { return hit }
+        let stars = stars(camera: camera, avoid: avoid, maxCount: maxCount)
+        if starCache.count > 32 { starCache.removeAll() }
+        starCache[key] = stars
+        return stars
     }
 
     static func stars(camera: SceneCamera, avoid: [CGRect], maxCount: Int = 26) -> [Path] {
@@ -100,7 +115,7 @@ struct SeaLayer: View {
                     .frame(width: camera.size.width, height: max(0, camera.size.height - top + 1))
                     .offset(y: top)
             }
-            Self.crests(in: vis).applying(CGAffineTransform(translationX: drift, y: 0).concatenating(t))
+            Self.cachedCrests(in: vis).applying(CGAffineTransform(translationX: drift, y: 0).concatenating(t))
                 .fill(palette.seaCrest)
                 .opacity(crestOpacity)
         }
@@ -109,6 +124,19 @@ struct SeaLayer: View {
     }
 
     /// Short, gently curved crest strokes, sparser and smaller toward the horizon.
+    private static var crestCache: [CGRect: Path] = [:]
+    private static let crestLock = NSLock()
+
+    static func cachedCrests(in vis: CGRect) -> Path {
+        crestLock.lock()
+        defer { crestLock.unlock() }
+        if let hit = crestCache[vis] { return hit }
+        let path = crests(in: vis)
+        if crestCache.count > 32 { crestCache.removeAll() }
+        crestCache[vis] = path
+        return path
+    }
+
     static func crests(in vis: CGRect) -> Path {
         var rng = SeededRandom(seed: 7001)
         var p = Path()
