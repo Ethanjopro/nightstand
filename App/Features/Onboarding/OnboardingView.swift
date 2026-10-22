@@ -337,18 +337,12 @@ private struct ScreenTimePage: View {
     var onFinished: (Bool) -> Void
 
     var body: some View {
-        VStack(spacing: 0) {
-            PageHeader(title: "Let the lamp notice.",
-                       line: "Choose the apps that should move the lamp. It all stays on your iPhone.")
-                .padding(.horizontal, 24)
-                .padding(.top, 8)
-
-            // The detection pass owns this view: authorization, the app picker, and in the Simulator
-            // an explanation of in-app mode. It reports back once, with whether Screen Time is set up.
-            ScreenTimeSetupView(onFinished: onFinished, paintsBackground: false)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                // The setup view offers its own "Skip — use in-app mode".
-        }
+        // The detection pass owns this page: its own title and promises, authorization, the app
+        // picker, and in the Simulator an explanation of in-app mode. A header here said it all
+        // twice (two headlines, two "choose the apps", two "stays on your iPhone"). It reports
+        // back once, with whether Screen Time is set up, and offers its own "Skip — use in-app mode".
+        ScreenTimeSetupView(onFinished: onFinished, paintsBackground: false)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
