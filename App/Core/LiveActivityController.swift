@@ -8,8 +8,9 @@ protocol LiveActivityControlling: AnyObject {
     var isRunning: Bool { get }
     func start(night: ActiveNight, world: WorldSnapshot, content: NightActivityAttributes.ContentState) async throws
     func update(_ content: NightActivityAttributes.ContentState) async
-    /// Ends the activity, leaving the arrived scene briefly on the Lock Screen.
-    func end(final content: NightActivityAttributes.ContentState?) async
+    /// Ends the activity for `nightID` (every activity when nil), leaving the arrived scene briefly
+    /// on the Lock Screen when there is final content.
+    func end(nightID: UUID?, final content: NightActivityAttributes.ContentState?) async
 }
 
 /// Why a night's Live Activity couldn't start. `AppModel` turns any error from `start` into its
@@ -59,11 +60,12 @@ final class LiveActivityController: LiveActivityControlling {
         await activity.update(ActivityContent(state: content, staleDate: activity.attributes.window.end))
     }
 
-    func end(final content: NightActivityAttributes.ContentState?) async {
+    func end(nightID: UUID?, final content: NightActivityAttributes.ContentState?) async {
         // With a final scene (the ship's arrival), leave it up for a few minutes. Without one
-        // (a reset), there is nothing to linger on.
+        // (a reset), there is nothing to linger on. Only the given night's activity is touched, so
+        // resolving last night can never end tonight's.
         let policy: ActivityUIDismissalPolicy = content == nil ? .immediate : .after(Date().addingTimeInterval(arrivalLinger))
-        for activity in Activity<NightActivityAttributes>.activities {
+        for activity in Activity<NightActivityAttributes>.activities where nightID == nil || activity.attributes.nightID == nightID {
             await activity.end(content.map { ActivityContent(state: $0, staleDate: nil) }, dismissalPolicy: policy)
         }
     }

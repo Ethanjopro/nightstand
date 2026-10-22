@@ -44,7 +44,7 @@ extension AppModel {
     func handle(_ url: URL) async {
         guard url.scheme == DeepLink.scheme else { return }
         await refresh()
-        if url.host == "light", case .ready = availability {
+        if url.host == "light", state.hasOnboarded, case .ready = availability {
             _ = try? await lightLamp()
         }
     }

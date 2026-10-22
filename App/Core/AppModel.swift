@@ -35,6 +35,11 @@ final class AppModel {
     private(set) var detector: PhoneUseDetector
     private let calendar: Calendar
     private var storeObserver: DarwinObserver?
+    /// The refresh in flight. Launch, scene activation, timers, deep links and intents can all ask
+    /// at once; they share one pass so a night is never resolved twice.
+    private var refreshInFlight: Task<Void, Never>?
+    /// Nights being resolved right now (refresh, end early and jump to morning can overlap).
+    private var resolving: Set<UUID> = []
 
     init(store: SharedStore = .shared,
          liveActivity: LiveActivityControlling? = nil,
@@ -50,7 +55,7 @@ final class AppModel {
         self.detector = DetectorFactory.make(preferences: state.preferences, store: store, simulated: simulated)
         self.ledger = state.activeNight.map { store.ledger(for: $0.id) }
         storeObserver = DarwinObserver(name: SharedStore.didChangeNotification) { [weak self] in
-            Task { @MainActor in self?.reload() }
+            Task { @MainActor in self?.storeDidChange() }
         }
         LampServiceRegistry.current = self
     }
@@ -98,8 +103,30 @@ final class AppModel {
         ledger = state.activeNight.map { store.ledger(for: $0.id) }
     }
 
+    /// Another process (the monitor extension, the widget's intent) wrote the store. If tonight's
+    /// usage changed while the app is running, the lamp catches up at once in StandBy and widgets.
+    private func storeDidChange() {
+        let before = ledger
+        reload()
+        guard state.activeNight != nil, ledger != before else { return }
+        Task { await syncLiveActivity() }
+        reloadWidgets()
+    }
+
     /// Call on launch and whenever the app becomes active: catches up on the night.
+    /// Concurrent callers share one pass.
     func refresh() async {
+        if let inFlight = refreshInFlight {
+            await inFlight.value
+            return
+        }
+        let pass = Task { await performRefresh() }
+        refreshInFlight = pass
+        await pass.value
+        refreshInFlight = nil
+    }
+
+    private func performRefresh() async {
         reload()
         await endOrphanedActivities()
         guard let night = state.activeNight else { return }
@@ -119,11 +146,13 @@ final class AppModel {
         let engine = self.engine
         let night = try store.transact { state in try engine.lightLamp(&state, fastForward: fastForward) }
         reload()
+        // Choose afresh every night: Screen Time may have become ready (or stopped being ready)
+        // since launch, and the app often lives for days. A failure falls back for tonight only.
+        detector = DetectorFactory.make(preferences: state.preferences, store: store, simulated: simulated)
         do {
             try await detector.startMonitoring(night)
         } catch {
-            notice = "Couldn't start Screen Time monitoring. The simulated detector will keep watch."
-            detector = simulated
+            notice = "Screen Time couldn't start watching tonight. The lamp is lit; this night is kept by the practice detector."
             try? await simulated.startMonitoring(night)
         }
         do {
@@ -182,7 +211,7 @@ final class AppModel {
     /// Debug: forget everything.
     func resetAll() async {
         if let night = state.activeNight { detector.stopMonitoring(night) }
-        await liveActivity.end(final: nil)
+        await liveActivity.end(nightID: nil, final: nil)
         store.reset()
         reload()
         detector = DetectorFactory.make(preferences: state.preferences, store: store, simulated: simulated)
@@ -192,22 +221,34 @@ final class AppModel {
     // MARK: Internals
 
     private func resolve(night: ActiveNight, endedAt: Date?) async {
+        guard !resolving.contains(night.id) else { return }
+        resolving.insert(night.id)
+        defer { resolving.remove(night.id) }
+
         let ledger = detector.ledger(for: night)
         let report = await stillness.report(for: night.window)
         let engine = self.engine
-        let result = try? store.transact { state -> NightResult in
+        let resolved = try? store.transact { state -> NightResult in
+            // Resolve only the night we were asked about, and only once.
+            guard state.activeNight?.id == night.id else { throw NightEngineError.noActiveNight }
             if let endedAt {
                 return try engine.endNight(&state, ledger: ledger, at: endedAt, stillness: report)
             }
             guard let r = engine.resolveIfDue(&state, ledger: ledger, stillness: report) else { throw NightEngineError.noActiveNight }
             return r
         }
-        detector.stopMonitoring(night)
         reload()
-        let finalLamp = result?.peakLamp ?? .steady
-        await liveActivity.end(final: .init(lamp: finalLamp, voyageEnd: min(Date(), night.window.end)))
-        store.pruneLedgers(keeping: nil)
-        if let result { NightLogRecorder.record(result) }
+        // Someone else resolved it (or the write failed): leave its watchers, ledger and Live
+        // Activity alone — they may already belong to tonight.
+        guard let result = resolved else { return }
+
+        detector.stopMonitoring(night)
+        simulated.stopMonitoring(night)
+        // The last painting tells the truth: a late ship is still coming in, a waiting ship stays
+        // offshore (its arrival is hours away, so the berth stays empty).
+        await liveActivity.end(nightID: night.id, final: .init(lamp: result.peakLamp, voyageEnd: result.arrival))
+        store.pruneLedgers(keeping: state.activeNight?.id)
+        NightLogRecorder.record(result)
         reloadWidgets()
     }
 
@@ -234,6 +275,8 @@ final class AppModel {
 extension AppModel: LampService {
     func lightLampFromIntent() async throws -> LampIntentOutcome {
         await refresh()
+        // Before onboarding there is no window of the player's own to score against.
+        guard state.hasOnboarded else { return .notSetUp }
         switch availability {
         case .alreadyLit(let night):
             return .alreadyLit(shipName: night.shipName)
