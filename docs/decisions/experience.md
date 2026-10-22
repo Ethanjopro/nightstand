@@ -80,8 +80,9 @@ has an accessibility label. Icon-only round glass buttons keep the painting uncl
 When the real lamp can't be lit (it's daytime) and debug is allowed, the hold lights a
 **fast-forward** night instead, with an explicit caption: "Debug · hold for a fast-forward night".
 This way the whole ceremony, the night and the morning can be tried in the simulator at any hour.
-Release builds never do this. A long-press context menu was rejected because it would fight the
-0.9 s hold.
+In Release builds this happens only when the player has turned on `showsDebugMenu`; otherwise the
+control stays disabled outside the lighting window. A long-press context menu was rejected because
+it would fight the 0.9 s hold.
 
 ## Night (in-app night mode)
 
