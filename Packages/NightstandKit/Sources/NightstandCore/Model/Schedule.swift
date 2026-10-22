@@ -130,8 +130,13 @@ public struct NightKey: Codable, Hashable, Comparable, Sendable, CustomStringCon
     }
 
     public init(window: NightWindow, calendar: Calendar) {
-        // Shift back 12 hours so a 1:00 AM bedtime counts as the previous evening.
-        let evening = window.start.addingTimeInterval(-12 * 3600)
+        // The calendar day of bedtime — or the day before, for a small-hours bedtime (before noon),
+        // mirroring `SleepSchedule.window(forEvening:)`. Calendar arithmetic, not "minus 12 hours",
+        // so a daylight-saving day can't give two evenings the same key.
+        var evening = window.start
+        if calendar.component(.hour, from: window.start) < 12 {
+            evening = calendar.date(byAdding: .day, value: -1, to: evening) ?? evening.addingTimeInterval(-86_400)
+        }
         let c = calendar.dateComponents([.year, .month, .day], from: evening)
         self.init(year: c.year ?? 0, month: c.month ?? 0, day: c.day ?? 0)
     }

@@ -43,6 +43,8 @@ struct LightTheLampIntent: LiveActivityIntent {
             return .result(dialog: "It's a little early. The lamp can be lit from \(Self.time(opensAt)).")
         case .alreadyKept:
             return .result(dialog: "The lamp rests until dusk.")
+        case .notSetUp:
+            return .result(dialog: "Open Nightstand to set up your lamp first.")
         }
     }
 

@@ -7,6 +7,8 @@ enum LampIntentOutcome: Sendable {
     case alreadyLit(shipName: String)
     case tooEarly(opensAt: Date)
     case alreadyKept
+    /// Onboarding hasn't been finished, so there is no schedule of the player's own yet.
+    case notSetUp
 }
 
 /// The app's side of the "Light the lamp" intent. `LiveActivityIntent`s always run in the app's

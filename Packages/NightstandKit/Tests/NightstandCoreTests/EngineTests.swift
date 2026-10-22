@@ -169,3 +169,54 @@ struct StoryTests {
         #expect(MorningStoryWriter.story(for: result(.briefGlance)) == MorningStoryWriter.story(for: result(.briefGlance)))
     }
 }
+
+@Suite("Review fixes")
+struct ReviewFixTests {
+    @Test func aRealNightCannotBeCountedTwiceAfterFastForwardNights() throws {
+        var state = GameState.initial
+        // Real night of the 21st, ended early.
+        try engine(at: date(2026, 10, 21, 22, 30)).lightLamp(&state)
+        try engine(at: date(2026, 10, 21, 23, 0)).endNight(&state, ledger: nil)
+        let docked = state.progress.shipsDocked + state.progress.shipsWaiting
+        // A debug fast-forward night moves lastNight ahead…
+        let ff = try engine(at: date(2026, 10, 21, 23, 5)).lightLamp(&state, fastForward: true)
+        try engine(at: date(2026, 10, 21, 23, 5)).endNight(&state, ledger: nil, at: ff.window.end)
+        // …but the 21st is still kept.
+        guard case .alreadyKept = engine(at: date(2026, 10, 21, 23, 20)).availability(in: state) else {
+            Issue.record("the kept real night must not be lightable again"); return
+        }
+        #expect(state.progress.shipsDocked + state.progress.shipsWaiting == docked + 1, "only the fast-forward ship was added")
+    }
+
+    @Test func fastForwardGracesShrinkWithTheNight() throws {
+        var state = GameState.initial
+        let t = date(2026, 10, 21, 12)
+        let ff = try engine(at: t).lightLamp(&state, fastForward: true)
+        let r = try engine(at: t.addingTimeInterval(10)).endNight(&state, ledger: nil)
+        #expect(ff.window.duration == 480)
+        #expect(r.endedEarly)
+        #expect(r.outcome == .waitedOffshore, "ending an 8-minute night after 10 s is not a full night")
+    }
+
+    @Test func nightKeysStayDistinctAcrossDaylightSaving() {
+        var ny = Calendar(identifier: .gregorian)
+        ny.timeZone = TimeZone(identifier: "America/New_York")!
+        for (bed, wake) in [((12, 30), (20, 30)), ((11, 30), (19, 30)), ((22, 30), (6, 30)), ((1, 0), (9, 0))] {
+            let s = SleepSchedule(bedtime: ClockTime(hour: bed.0, minute: bed.1), wake: ClockTime(hour: wake.0, minute: wake.1))
+            var keys: [NightKey] = []
+            var day = ny.date(from: DateComponents(year: 2026, month: 10, day: 28, hour: 15))!
+            while day < ny.date(from: DateComponents(year: 2027, month: 3, day: 20))! {
+                keys.append(NightKey(window: s.window(forEvening: day, calendar: ny), calendar: ny))
+                day = ny.date(byAdding: .day, value: 1, to: day)!
+            }
+            #expect(Set(keys).count == keys.count, "bedtime \(bed): every evening has its own key")
+            #expect(zip(keys, keys.dropFirst()).allSatisfy { $1.days(since: $0, calendar: ny) == 1 })
+        }
+    }
+
+    @Test func resolvedNightsArriveByOutcome() {
+        #expect(Voyage.arrival(window: oct21, outcome: .clearNight) == oct21.end)
+        #expect(Voyage.arrival(window: oct21, outcome: .lateArrival) > oct21.end)
+        #expect(Voyage.arrival(window: oct21, outcome: .waitedOffshore) > Voyage.arrival(window: oct21, outcome: .lateArrival))
+    }
+}

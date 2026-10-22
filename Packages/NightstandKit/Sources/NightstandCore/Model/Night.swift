@@ -22,6 +22,9 @@ public struct ActiveNight: Codable, Hashable, Identifiable, Sendable {
         self.isFastForward = isFastForward
     }
 
+    /// 1 for real nights; `GameConstants.fastForwardScale` for debug fast-forward nights.
+    public var timeScale: Double { isFastForward ? GameConstants.fastForwardScale : 1 }
+
     /// The span the lamp actually watches: from lighting (or bedtime, if lit early) to wake-up.
     public var watch: NightWindow { NightWindow(start: max(litAt, window.start), end: window.end) }
 }
@@ -102,6 +105,12 @@ public struct NightResult: Codable, Hashable, Identifiable, Sendable {
         self.stillness = stillness
         self.isFastForward = isFastForward
     }
+
+    /// 1 for real nights; `GameConstants.fastForwardScale` for debug fast-forward nights.
+    public var timeScale: Double { isFastForward ? GameConstants.fastForwardScale : 1 }
+
+    /// When this night's ship reaches (or reached) port, given how the night went.
+    public var arrival: Date { Voyage.arrival(window: window, outcome: outcome, timeScale: timeScale) }
 
     /// How long the lamp burned (lighting to resolution).
     public var lampBurned: TimeInterval { max(0, endedAt.timeIntervalSince(litAt)) }

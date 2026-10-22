@@ -52,7 +52,11 @@ public struct NightEngine: Sendable {
         let now = self.now
         if let window = state.schedule.lightableWindow(at: now, calendar: calendar) {
             let key = NightKey(window: window, calendar: calendar)
-            if let last = state.progress.lastNight, key <= last, state.lastResult?.isFastForward != true,
+            // Kept already if a real night holds this key — even when debug fast-forward nights have
+            // since moved `lastNight` ahead (otherwise the same evening could be counted twice).
+            let keptForReal = state.recentNights.contains { !$0.isFastForward && $0.key == key }
+            let behindRealNight = (state.progress.lastNight.map { key <= $0 } ?? false) && state.lastResult?.isFastForward != true
+            if keptForReal || behindRealNight,
                let evening = key.noon(calendar), let following = calendar.date(byAdding: .day, value: 1, to: evening) {
                 return .alreadyKept(next: state.schedule.window(forEvening: following, calendar: calendar))
             }
@@ -124,7 +128,8 @@ public struct NightEngine: Sendable {
 
     func resolve(_ state: inout GameState, night: ActiveNight, endedAt: Date, ledger: UsageLedger?, stillness: StillnessReport?) -> NightResult {
         let score = NightScoring.score(window: night.window, litAt: night.litAt, endedAt: endedAt,
-                                       ledger: ledger ?? UsageLedger(nightID: night.id))
+                                       ledger: ledger ?? UsageLedger(nightID: night.id),
+                                       timeScale: night.timeScale)
 
         // A real night that follows debug fast-forward nights picks up the row where they left it.
         var progress = state.progress
@@ -168,7 +173,6 @@ public struct NightEngine: Sendable {
 
     /// When tonight's ship will reach port given the worst lamp so far.
     public func voyageArrival(for night: ActiveNight, ledger: UsageLedger?) -> Date {
-        Voyage.arrival(window: night.window, lamp: ledger?.peakLevel ?? .steady,
-                       timeScale: night.isFastForward ? GameConstants.fastForwardScale : 1)
+        Voyage.arrival(window: night.window, lamp: ledger?.peakLevel ?? .steady, timeScale: night.timeScale)
     }
 }
