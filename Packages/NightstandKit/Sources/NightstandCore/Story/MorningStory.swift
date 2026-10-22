@@ -124,12 +124,12 @@ private extension String {
 enum Tables {
     static let lampClear = [
         "The lamp burned all night.",
-        "The lamp burned steady till dawn.",
+        "The lamp held steady till morning.",
         "Not a flicker, all night long.",
     ]
     static let lampGlance = [
         "The lamp flickered once, then held.",
-        "A quick flicker, then steady light.",
+        "A quick flicker, then steady as ever.",
         "The lamp wavered, but held.",
     ]
     static let lampDim = [
@@ -137,7 +137,7 @@ enum Tables {
         "The lamp dimmed, but kept going.",
     ]
     static let lampLitLate = [
-        "The lamp was lit a little late.",
+        "The lamp was lit a little past bedtime.",
         "The lamp came on after bedtime.",
     ]
     static let lampEndedEarly = [
@@ -146,7 +146,7 @@ enum Tables {
     ]
     static let lampDark = [
         "The lamp went dark for a while.",
-        "The light went out for a spell.",
+        "The lamp went out for a spell.",
     ]
     static let lampShort = [
         "The lamp kept part of the night.",
@@ -155,12 +155,12 @@ enum Tables {
 
     static let shipDocked = [
         "{ship} reached port.",
-        "{ship} docked at dawn.",
+        "{ship} tied up at first light.",
         "{ship} came safely home.",
     ]
     static let shipDockedWithOthers = [
         "{ship} and {others} more reached port.",
-        "{N} ships reached port this morning.",
+        "{N} ships reached port together.",
     ]
     static let shipLate = [
         "{ship} came in late, but safe.",

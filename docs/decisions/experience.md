@@ -253,3 +253,82 @@ The morning card and the world view share the cream paper and ink. Together they
 keeper's journal: warm, still and legible, set against the painting. The close button is the same
 round glass button as on Home, sitting over the painting, because a navigation bar would cut across
 the art.
+
+---
+
+## Review pass (design critique of Simulator screenshots)
+
+An award-level critique of the running app asked for the payoff to be seen, the card to say
+each thing once, and the night to stay dark. The art side of these is in art.md (A-14…A-19).
+
+### X-28 · The ignition beam leaves the lighthouse (updates X-05)
+X-05 started the beam at the lamp control because the painted lighthouse's position wasn't known
+during the parallel pass. It is now: `WorldDioramaView.lampPoint(in:)` (A-17). The beam sweeps
+from the painted lantern; the warm bloom still spreads from the player's thumb. The phone is the
+lighthouse: the warmth is the player's own lamp, the light itself leaves the tower.
+
+### X-29 · The morning plays up close (updates X-18, X-20)
+The scene used to play at thumbnail size in the top third while the lower half waited for the
+card: a 14 pt keeper, a ship tying up far away. While the scene plays alone it is now zoomed in
+with a `scaleEffect` (zoom and anchor from `MorningSceneView.closeUp`, A-18: 1.66× for a docked
+ship on a 393 pt phone, gentler when a late ship, a new piece or a waiting ship needs the room).
+When the card rises the zoom settles back to the whole painting on the same critically damped
+spring (`DS.Morning.settle`) as the existing slide, so the two read as one camera move. A tap
+that skips to the summary does the same. Reduce Motion and VoiceOver stay at 1×: the calm path
+(X-24) cross-fades a still, whole painting. The close-up is computed at the full-screen size,
+because the scene ignores the safe area.
+
+### X-30 · The card says each thing once (updates X-20, X-21, X-23)
+On one card the critique found "1 · 1 · 1", a log paragraph restating line 2 and the unlock line,
+and lines 1–2 ending "…steady till dawn." / "…docked at dawn."
+- **The keeper's log paragraph is gone from the card.** It lives in the Keeper's Log, where it
+  belongs to the night's record; on the card it repeated what the three lines had just said.
+  The card is about 30% shorter, so more of the harbor stays above it. The hairline stays, now
+  over the stats alone.
+- **"Best" only when it adds something.** `HomeCopy.showsBest`: the best run is shown when it is
+  more than the run under way and more than one night. Same rule on the morning card's stats and
+  the home subline ("Best 1 · 1 ship in the harbor" → "1 ship in the harbor"), in the spirit of
+  the widget's `bestLine`, which never shows a best of 1. X-03's "Best N" and D-13's "the best run
+  is always shown" now mean "whenever it is a record to beat".
+
+### X-31 · The story tables, revisited (updates X-25)
+Lines 1 and 2 pick from their tables with the same seed, so equal-length tables pair variant by
+variant. Every pairing was listed and any shared word fixed:
+- `lampClear[1]` "The lamp held steady till morning." / `shipDocked[1]` "{ship} tied up at first
+  light." (were "…steady till dawn." / "…docked at dawn.").
+- `lampGlance[1]` "A quick flicker, then steady as ever." (was "…steady light.", against "first light").
+- `shipDockedWithOthers[1]` "{N} ships reached port together." (was "…this morning.", against
+  "till morning").
+- `lampLitLate[0]` "The lamp was lit a little past bedtime." (was "…a little late.", against
+  "came in late").
+- `lampDark[1]` "The lamp went out for a spell." (was "The light…", against "wait for light").
+Every line is still ≤ 48 characters with the longest ship name, and the tone tests pass.
+
+### X-32 · A veil keeps the in-app night dark (updates X-09, X-10)
+The night ramp was tuned for a 160 pt strip. Full screen, its sea (grey 115) covered a third of
+an OLED at 2 a.m., and the 111 pt clock burned at full ink all night. Brief §4/§8: the lamp is the
+only bright thing. Once the controls fade, a black veil at 0.45 settles over the scene (no hit
+testing, hidden from accessibility); the clock under it stays above 5:1 and the lamp is still the
+brightest thing on the screen. A tap lifts it with the controls, on the same 0.35 s / 0.9 s
+fades, so the night is readable whenever the player asks for it. VoiceOver keeps the controls up,
+and with them the veil lifted. A uniform veil was chosen over a cut-out around the lantern: it
+keeps the lamp the brightest thing without a visible ring. The stars are 1–2 pt now (A-15).
+
+### X-33 · The Screen Time page says things once
+`ScreenTimePage` had its own header ("Let the lamp notice." / "Choose the apps that should move
+the lamp. It all stays on your iPhone.") above `ScreenTimeSetupView`, which has a title, a message
+and a promise row of its own: two headlines, two "choose the apps", two "stays on your iPhone".
+The page header is gone; the setup view owns the page (still with `paintsBackground: false`, over
+the onboarding's own room). Opal's lesson: the permission screen is the one that has to be clean.
+
+### X-34 · The dial says "8 hours"
+The dial's centre read "8 h", a unit abbreviation where a night's length is the point. It now
+says "8 hours" for a whole number of hours, the way people say it, and keeps the short "7 h 30 m"
+for every other length the 5-minute handles reach, so the centre never has to shrink.
+
+### Checks for the coordinator (simulator)
+The renderer can't show any of these, and this pass ran no simulator:
+- the morning zoom and its settle as the card rises, on a 393 pt and a larger phone;
+- the night veil, and that a tap lifts it with the controls;
+- the ignition beam leaving the lantern on the home screen;
+- the Screen Time page without its header (device body; the Simulator shows the in-app-mode body).

@@ -17,7 +17,8 @@ struct HomeView: View {
 
     /// When the hold completed and the lamp caught. Drives the whole ignition overlay.
     @State private var ignitedAt: Date?
-    /// The lamp control's center in global coordinates: the beam starts there.
+    /// The lamp control's center in global coordinates: the ignition's warmth spreads from there
+    /// (the beam itself leaves the painted lantern).
     @State private var lampCenter: CGPoint = .zero
 
     // Sizes from the brief, scaled with Dynamic Type.
@@ -310,9 +311,9 @@ private struct HomeLampControl: View {
 
 // MARK: - Ignition overlay
 
-/// The lamp catches: a warm bloom spreads from the control, one beam sweeps the sky,
-/// then everything fades to black for the night. Time-driven (not transaction-driven) so the
-/// choreography is exact and survives re-renders.
+/// The lamp catches: a warm bloom spreads from the control, one beam sweeps the sky from the
+/// painted lantern, then everything fades to black for the night. Time-driven (not
+/// transaction-driven) so the choreography is exact and survives re-renders.
 private struct HomeIgnitionOverlay: View {
     var ignitedAt: Date
     var origin: CGPoint
@@ -328,10 +329,12 @@ private struct HomeIgnitionOverlay: View {
             let t = context.date.timeIntervalSince(ignitedAt)
             GeometryReader { geo in
                 let frame = geo.frame(in: .global)
-                let center = CGPoint(x: origin.x - frame.minX, y: origin.y - frame.minY)
+                let bloom = CGPoint(x: origin.x - frame.minX, y: origin.y - frame.minY)
+                // The diorama fills this same full-screen frame, so the painted lantern is here.
+                let lantern = WorldDioramaView.lampPoint(in: geo.size)
                 let reach = hypot(geo.size.width, geo.size.height)
                 Canvas { ctx, size in
-                    draw(in: &ctx, size: size, t: t, center: center, reach: reach)
+                    draw(in: &ctx, size: size, t: t, bloom: bloom, lantern: lantern, reach: reach)
                 }
             }
         }
@@ -340,7 +343,7 @@ private struct HomeIgnitionOverlay: View {
         .accessibilityHidden(true)
     }
 
-    private func draw(in ctx: inout GraphicsContext, size: CGSize, t: Double, center: CGPoint, reach: CGFloat) {
+    private func draw(in ctx: inout GraphicsContext, size: CGSize, t: Double, bloom center: CGPoint, lantern: CGPoint, reach: CGFloat) {
         let glow: Double
         let beam: Double?
         let blackout: Double
@@ -364,19 +367,21 @@ private struct HomeIgnitionOverlay: View {
             Gradient(colors: [DS.Color.lamp.opacity(0.7 * glow), DS.Color.lamp.opacity(0.22 * glow), .clear]),
             center: center, startRadius: 0, endRadius: radius))
 
-        // One beam, sweeping left to right across the sky, brightest mid-sweep.
+        // One beam from the painted lantern, sweeping left to right across the sky, brightest
+        // mid-sweep. The warmth fills the room from the player's own lamp; the light itself
+        // leaves the lighthouse.
         if let beam {
             let angle = Angle.degrees(-165 + 150 * beam).radians
             let spread = Angle.degrees(7).radians
             var wedge = Path()
-            wedge.move(to: center)
-            wedge.addLine(to: CGPoint(x: center.x + reach * cos(angle - spread), y: center.y + reach * sin(angle - spread)))
-            wedge.addLine(to: CGPoint(x: center.x + reach * cos(angle + spread), y: center.y + reach * sin(angle + spread)))
+            wedge.move(to: lantern)
+            wedge.addLine(to: CGPoint(x: lantern.x + reach * cos(angle - spread), y: lantern.y + reach * sin(angle - spread)))
+            wedge.addLine(to: CGPoint(x: lantern.x + reach * cos(angle + spread), y: lantern.y + reach * sin(angle + spread)))
             wedge.closeSubpath()
             let strength = sin(Double.pi * beam)
             ctx.fill(wedge, with: .radialGradient(
                 Gradient(colors: [DS.Color.lamp.opacity(0.55 * strength), DS.Color.lamp.opacity(0.12 * strength), .clear]),
-                center: center, startRadius: 0, endRadius: reach))
+                center: lantern, startRadius: 0, endRadius: reach))
         }
 
         ctx.blendMode = .normal
@@ -461,9 +466,16 @@ enum HomeCopy {
         return progress.nightsKept == 0 ? "Welcome, keeper" : "A new run begins"
     }
 
+    /// The best run is worth a mention only when it is more than the run under way, and more than
+    /// a single night ("Best 1 · 1 ship" reads like a placeholder; the widget's `bestLine` never
+    /// shows a best of 1 either). The morning card's stats follow the same rule.
+    static func showsBest(_ best: Int, current: Int) -> Bool {
+        best > max(current, 1)
+    }
+
     static func subline(progress: WorldProgress, streak: Int) -> String {
         var parts: [String] = []
-        if progress.bestStreak > 0 { parts.append("Best \(progress.bestStreak)") }
+        if showsBest(progress.bestStreak, current: streak) { parts.append("Best \(progress.bestStreak)") }
         if progress.shipsDocked > 0 {
             parts.append(progress.shipsDocked == 1 ? "1 ship in the harbor" : "\(progress.shipsDocked) ships in the harbor")
         }

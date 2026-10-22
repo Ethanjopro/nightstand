@@ -213,3 +213,101 @@ respects Reduce Motion.
   dawn glow. The renderer can't show timer views on macOS.
 - The live caption's `.relative` style inside the Live Activity.
 - Red night mode on a real display: the steps were chosen from the simulated filter.
+
+---
+
+# Review pass (design critique of Simulator screenshots)
+
+An award-level critique of the running app found the art strong on the Lock Screen and weak
+where it is shown full screen. Each change below names the problem it answers. The audit still
+passes everywhere; the Lock Screen and StandBy numbers did not move.
+
+## A-14 · The town's lights sit a step below the lamp
+At the town stage some thirty panes, street lamps and pier lamps all used lamp gold `#FFC857`
+(grey 203), and the harbor beacon `#B8EBA8` was grey 219, brighter than the gold and close to the
+caption's 231. Brief §2a keeps the brightest step for light, and the lamp is *the* light.
+- Night windows are `#CE9A5A` (grey 160). The critique proposed `#C99455`, but that is grey 155
+  and measures 1.27:1 against the walls after the red filter, under the audit's 1.3 floor;
+  `#CE9A5A` measures 1.33:1 and still sits 43 grey steps below the gold.
+- The beacon is `#6FA868` (grey 151): a navigation light at about a pane's value, not a second lamp.
+- Its little tower is a dark silhouette at night (`.rock`), like the hulls. With the lighthouse's
+  own `.tower` colour (grey 174) the dimmer green lens read *darker* than its housing in red mode;
+  in `.stone` the housing vanished into the sea. Against the sea, the dark post makes the green
+  light read above it, and the lighthouse stays the only lit tower.
+- The inn's lamp, the lanes and the pier lamps glow in `.window` instead of `.lampGlow`, and the
+  town's glows (`GlowLayer.townAtNight`) run at 0.6. `lampCore`/`lampGlow` belong to the lantern.
+- Tonight's ship keeps the lamp's gold for its running light: it is the Lock Screen's one moving
+  light (`TimerGlide` paints it in `lampGlow`), and a duller core inside a gold halo read as a hole.
+- Dusk and dawn keep gold panes: the lamp is not lit yet at dusk, and the lit windows are the
+  invitation.
+Renders checked: `night-standby-24` in colour and red, `night-lock-24`, `voyage-*`.
+
+## A-15 · Star size follows the view's shorter side
+Stars were sized by the view's height (`h/160 × 0.62`), right for the 160 pt band and StandBy's
+2×, but full screen (852 pt) that made 4–8 pt pink discs: petals, not stars. The radius now
+follows the shorter side, which is the band's height on the Lock Screen and in StandBy and the
+width on a tall screen, so portrait stars are 1–2 pt. A flat 1.4 pt cap (the critique's
+suggestion) also shrank StandBy's stars and the app icon's, which is drawn at 1024 pt; this
+rule leaves both exactly as they were. Night stars are a quieter `#E8D4C8` (less pink).
+
+## A-16 · The home screen gets a portrait framing
+Full-bleed portrait (393×852) used the widgets' framing: the world was a band in the upper middle
+and 43% of the screen below it was flat sea, a grey slab at night with the lamp control floating
+on it.
+- `SceneCamera.diorama` has a portrait branch (aspect < 0.8). Only the home screen is that tall;
+  every widget (158–338 pt) and the world view (≈393×426) keep their framings (their day
+  renders are byte-for-byte unchanged).
+- The world spans the width from the breakwater light (x −254) to the windmill's sails (+104):
+  `scale = w/358`. The critique's `w/330` keeps the existing "lighthouse right of centre" clamp,
+  which leaves x −220…+110 in view and cuts the beacon (x −249) and the schooner (−216) off the
+  left edge; the gain in size was 8%, not worth losing a piece of the harbor.
+- The horizon sits at 64%: the lamp lands near the middle (49%), the harbor at 67–73%, and only
+  near water lies under the lamp control. The sky above is the header's.
+- At night and dusk the diorama's near water dissolves into black, with the night painting's
+  vignette (30% band in tall frames, 16% in wide ones). On widgets that fade starts below the
+  breakwater and reads as the same painting StandBy shows. Day and dawn are unchanged.
+Checked with a portrait probe (home chrome mocked over the diorama) at every sky and stage
+1/9/24: the windmill and the beacon both stay in frame.
+
+## A-17 · Where the lantern is, for the app
+`WorldDioramaView.lampPoint(in:)` returns the painted lantern's point for a size, through the
+diorama camera. The home screen starts the ignition beam there (X-28).
+
+## A-18 · A morning close-up, worked out by the art
+`MorningSceneView.closeUp(_:in:)` returns the zoom and anchor the app applies while the scene plays
+alone (X-29). The portrait camera leaves the lower half for the card, so the keeper was 14 pt.
+The close-up fits a subject in world units, chosen by the night:
+- always the tower, finial to foot, with the keeper on the gallery;
+- clear night or brief glance: the berth, where the ship ties up (the sun rises inside it);
+- late arrival: the ship still out on the water at the end of the reveal (x ≈ −248);
+- waited offshore: the ship at anchor beyond the rocks (x ≈ −274);
+- this morning's new pieces, from the bounds of their painted marks.
+It takes the largest zoom up to 1.7× (stepping down by 0.02) whose anchor keeps that subject
+inside the margins (4% at the sides, clear of the Dynamic Island at the top) and keeps the
+painting covering the screen (anchor within the view), centring the subject at 45% height.
+At 393×852: a docked ship gets 1.66× about (0.553, 0.409), close to the critique's (0.55, 0.42);
+the tower is ~175 pt and the keeper ~23 pt. A late ship gets 1.24×. A garden on the plateau
+gets 1.42×, so its entrance (reveal 0.8–1) happens on screen. A ship waiting offshore already
+sits at the left edge, so that morning gets no zoom: a fixed anchor would have cropped her, and
+the critique's anchor would also have cropped every village and town piece east of x ≈ +22.
+Landscape returns 1×: it already draws the tower ~150 pt tall beside the card.
+
+## A-19 · The Lock Screen says "The Marigold reached port"
+The activity only ends when the app runs, so at wake-up the caption still counted "Lamp lit
+8h 40m" beside a ship at her berth. `NightSceneConfiguration.shipName` (optional, default nil, so
+widgets and the in-app night are unchanged) turns that caption into a pair in `.still`: "Lamp
+lit …" `disappears(at:)` the voyage's end and "The Marigold reached port" `appears(at:)` it, the
+same moment the ship `appears(at:)` the berth. Only the LivingPainting primitives are used.
+- `disappears(at:)` erases with a full-size colour, which takes all the space offered; around a
+  line of text that pushed the caption down the band. Both lines are laid out once, hidden, and
+  the timed pair is drawn in an overlay of that line-sized box.
+- One line at the caption size. The longest name, "The Saltwater Rose reached port", is ~210 pt
+  in the 217 pt type column of the 160 pt band; `minimumScaleFactor(0.7)` is the net for larger
+  text. Its last word runs onto the faint top edge of the beam; it stays legible in colour and
+  red.
+- Snapshots and the app pick the line by date, so the renderer and the gallery show it too.
+
+## Device checks this pass adds
+- The caption swap on the Lock Screen and in StandBy at the voyage's end (timer views; the
+  renderer can't run them). Also that six more timer views per painting stay within the archive.
+- Red night mode: the dimmer windows and the beacon on its dark post.

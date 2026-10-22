@@ -20,11 +20,14 @@ extension NightActivityAttributes {
     }
 
     /// The painting for a given lamp. `clock` and `caption` default to the full Lock Screen scene.
+    /// With the ship's name, "Lamp lit 8h 40m" gives way to "The Marigold reached port" by timer
+    /// when she docks, so the first glance at wake-up carries the good news even if the app
+    /// hasn't run to end the activity.
     func scene(for state: ContentState, lamp: LampLevel, clock: SceneClock = .live,
                caption: SceneCaption? = nil, showsCaption: Bool = true) -> NightSceneConfiguration {
         NightSceneConfiguration(world: world, lamp: lamp, voyage: voyage(for: state), wake: window.end,
                                 clock: clock, caption: showsCaption ? (caption ?? .litSince(litAt)) : nil,
-                                rendering: .still)
+                                rendering: .still, shipName: shipName)
     }
 }
 

@@ -90,10 +90,12 @@ extension ScenePalette {
     //   E4 #E8A08A  tower                 grey 179   red 1.62:1 vs sea, 2.15:1 vs cliff
     //   E5 #FFE2D4  caption               grey 231   red 4.6:1
     //   E6 #FFEBDF  clock                 grey 238   red 4.85:1
-    //   lamp core #FFF6E2 is the single brightest thing; lamp gold #FFC857 for every other light.
+    //   lamp core #FFF6E2 is the single brightest thing; lamp gold #FFC857 is the lantern's light
+    //   (and tonight's ship's running light). The town's lights sit lower, so thirty panes never
+    //   outshine the one lamp: window #CE9A5A grey 160 (red 1.33:1 vs walls), beacon #6FA868 grey 151.
     static let night = ScenePalette(
         sky: [Color(hex: 0x000000), Color(hex: 0x000000), Color(hex: 0x1C080C)],
-        stars: Color(hex: 0xF2C6B6),
+        stars: Color(hex: 0xE8D4C8),
         sun: nil, sunHalo: nil,
         sea: [Color(hex: 0x9C7E8A), Color(hex: 0x8A6C7A), Color(hex: 0x8A6C7A)],
         seaCrest: Color(hex: 0xB8949E),
@@ -109,9 +111,9 @@ extension ScenePalette {
         glass: Color(hex: 0xFFC857),
         lampCore: Color(hex: 0xFFF6E2),
         lampGlow: Color(hex: 0xFFC857),
-        window: Color(hex: 0xFFC857),
+        window: Color(hex: 0xCE9A5A),
         windowLit: true,
-        beacon: Color(hex: 0xB8EBA8),
+        beacon: Color(hex: 0x6FA868),
         wall: Color(hex: 0xB07070),
         wallShade: Color(hex: 0x965C64),
         blueWall: Color(hex: 0xB07070),

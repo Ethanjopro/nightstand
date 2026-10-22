@@ -43,9 +43,13 @@ public struct NightSceneConfiguration: Sendable, Hashable {
     public var clock: SceneClock
     public var caption: SceneCaption?
     public var rendering: SceneRendering
+    /// Tonight's ship. When set, a "Lamp lit …" caption gives way to "The Marigold reached port"
+    /// once the voyage ends, so the first glance at wake-up carries the good news.
+    public var shipName: String?
 
     public init(world: WorldSnapshot, lamp: LampLevel = .steady, voyage: ClosedRange<Date>? = nil, wake: Date? = nil,
-                at: Date? = nil, clock: SceneClock = .live, caption: SceneCaption? = nil, rendering: SceneRendering = .still) {
+                at: Date? = nil, clock: SceneClock = .live, caption: SceneCaption? = nil, rendering: SceneRendering = .still,
+                shipName: String? = nil) {
         self.world = world
         self.lamp = lamp
         self.voyage = voyage
@@ -54,6 +58,14 @@ public struct NightSceneConfiguration: Sendable, Hashable {
         self.clock = clock
         self.caption = caption
         self.rendering = rendering
+        self.shipName = shipName
+    }
+
+    /// "The Marigold reached port" and when it becomes true, for a "Lamp lit" caption with a
+    /// named ship and a voyage; nil otherwise.
+    var arrivalCaption: (text: String, at: Date)? {
+        guard case .litSince = caption, let shipName, let voyage else { return nil }
+        return ("The \(shipName) reached port", voyage.upperBound)
     }
 
     /// Ship progress 0…1 at the configured moment (for animated/snapshot rendering).
