@@ -1,0 +1,765 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		2D0B68CECE048581CDFC3A53 /* NightstandScenes in Frameworks */ = {isa = PBXBuildFile; productRef = 64974897811D5D6CBF579780 /* NightstandScenes */; };
+		3E728DB9F07F66407DF64903 /* NightstandWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D919D95A842A093BBC3BFFBC /* NightstandWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		4C2F8EA70CBA8F1217EBBBAD /* NightstandScenes in Frameworks */ = {isa = PBXBuildFile; productRef = 8613DC17A19078309FBA5DB1 /* NightstandScenes */; };
+		9CD421C7FF6C3BF9FF443978 /* NightstandMonitor.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 77FA96A048B1F1570335B107 /* NightstandMonitor.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		BF716988B240BD4482060F73 /* NightstandCore in Frameworks */ = {isa = PBXBuildFile; productRef = A038725246AB0FF55150A2D9 /* NightstandCore */; };
+		DC55549BEA7EDFA9BFBC074B /* NightstandCore in Frameworks */ = {isa = PBXBuildFile; productRef = 5F41CBEA6DB8313F9D620554 /* NightstandCore */; };
+		E69B65D35467A05638A1E99B /* NightstandCore in Frameworks */ = {isa = PBXBuildFile; productRef = 79B2AEAD3B718AE24CC78E35 /* NightstandCore */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		202EB85DE0A2B96AA91FE3A1 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C3CC7C4C3D0DD0E864E8C8E7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = D72078A99815C0DD58DF68AB;
+			remoteInfo = NightstandWidgets;
+		};
+		F640EA13E49E4108CD98E69A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C3CC7C4C3D0DD0E864E8C8E7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C22BE7DD28E232A24B301280;
+			remoteInfo = NightstandMonitor;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		07E55D93EFC785A540A24795 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				3E728DB9F07F66407DF64903 /* NightstandWidgets.appex in Embed Foundation Extensions */,
+				9CD421C7FF6C3BF9FF443978 /* NightstandMonitor.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		56F696D206EE2493CCD49999 /* NightstandKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NightstandKit; path = Packages/NightstandKit; sourceTree = SOURCE_ROOT; };
+		657A9251EE82DC460C77C9BD /* Nightstand.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Nightstand.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		77FA96A048B1F1570335B107 /* NightstandMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NightstandMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		D919D95A842A093BBC3BFFBC /* NightstandWidgets.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NightstandWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedRootGroup section */
+		24317E91C1BE0AF587508C21 /* Widgets */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Widgets;
+			sourceTree = "<group>";
+		};
+		79D71A98C59CC55A0B3F8039 /* App */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		908E95C9358A2CFFE899194D /* Shared */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		DE527462DF23E54B519D2AFB /* Monitor */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = Monitor;
+			sourceTree = "<group>";
+		};
+/* End PBXFileSystemSynchronizedRootGroup section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		299E9DBE2695D211E4AEE188 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E69B65D35467A05638A1E99B /* NightstandCore in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		427F5496A0F92DC9B31090FC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				BF716988B240BD4482060F73 /* NightstandCore in Frameworks */,
+				4C2F8EA70CBA8F1217EBBBAD /* NightstandScenes in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		7DFD0EE727538B8D82DB94CF /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				DC55549BEA7EDFA9BFBC074B /* NightstandCore in Frameworks */,
+				2D0B68CECE048581CDFC3A53 /* NightstandScenes in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		B49A1952D4ECAC81CA778061 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				657A9251EE82DC460C77C9BD /* Nightstand.app */,
+				77FA96A048B1F1570335B107 /* NightstandMonitor.appex */,
+				D919D95A842A093BBC3BFFBC /* NightstandWidgets.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CA78684FE4931828607B99A5 = {
+			isa = PBXGroup;
+			children = (
+				79D71A98C59CC55A0B3F8039 /* App */,
+				DE527462DF23E54B519D2AFB /* Monitor */,
+				FA44E6D3F73EB171E5E86753 /* Packages */,
+				908E95C9358A2CFFE899194D /* Shared */,
+				24317E91C1BE0AF587508C21 /* Widgets */,
+				B49A1952D4ECAC81CA778061 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		FA44E6D3F73EB171E5E86753 /* Packages */ = {
+			isa = PBXGroup;
+			children = (
+				56F696D206EE2493CCD49999 /* NightstandKit */,
+			);
+			path = Packages;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		C22BE7DD28E232A24B301280 /* NightstandMonitor */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5DCAA854575D4E1F3134ED8C /* Build configuration list for PBXNativeTarget "NightstandMonitor" */;
+			buildPhases = (
+				05DEB1B19C099F2967FED73E /* Sources */,
+				6D42CEBDDAF6C775BA490ACB /* Resources */,
+				299E9DBE2695D211E4AEE188 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				DE527462DF23E54B519D2AFB /* Monitor */,
+			);
+			name = NightstandMonitor;
+			packageProductDependencies = (
+				79B2AEAD3B718AE24CC78E35 /* NightstandCore */,
+			);
+			productName = NightstandMonitor;
+			productReference = 77FA96A048B1F1570335B107 /* NightstandMonitor.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C742F7CBA03C33693EA0E619 /* Nightstand */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 43D66115BE049E0371C29A9A /* Build configuration list for PBXNativeTarget "Nightstand" */;
+			buildPhases = (
+				5FD842062D19541339492870 /* Sources */,
+				6DB597251C043B8BDC2FAA65 /* Resources */,
+				427F5496A0F92DC9B31090FC /* Frameworks */,
+				07E55D93EFC785A540A24795 /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				E387F9B40BB76EF224475BC1 /* PBXTargetDependency */,
+				D742D997C3A10265BDA33B0D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				79D71A98C59CC55A0B3F8039 /* App */,
+				908E95C9358A2CFFE899194D /* Shared */,
+			);
+			name = Nightstand;
+			packageProductDependencies = (
+				A038725246AB0FF55150A2D9 /* NightstandCore */,
+				8613DC17A19078309FBA5DB1 /* NightstandScenes */,
+			);
+			productName = Nightstand;
+			productReference = 657A9251EE82DC460C77C9BD /* Nightstand.app */;
+			productType = "com.apple.product-type.application";
+		};
+		D72078A99815C0DD58DF68AB /* NightstandWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 47FA6BA88377725322C0539E /* Build configuration list for PBXNativeTarget "NightstandWidgets" */;
+			buildPhases = (
+				288B15EC83093998C650E3FE /* Sources */,
+				5E257DF6E75CADF45864B85F /* Resources */,
+				7DFD0EE727538B8D82DB94CF /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				908E95C9358A2CFFE899194D /* Shared */,
+				24317E91C1BE0AF587508C21 /* Widgets */,
+			);
+			name = NightstandWidgets;
+			packageProductDependencies = (
+				5F41CBEA6DB8313F9D620554 /* NightstandCore */,
+				64974897811D5D6CBF579780 /* NightstandScenes */,
+			);
+			productName = NightstandWidgets;
+			productReference = D919D95A842A093BBC3BFFBC /* NightstandWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		C3CC7C4C3D0DD0E864E8C8E7 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					C22BE7DD28E232A24B301280 = {
+						ProvisioningStyle = Automatic;
+					};
+					C742F7CBA03C33693EA0E619 = {
+						ProvisioningStyle = Automatic;
+					};
+					D72078A99815C0DD58DF68AB = {
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = B5E1C4E33F051A21BD05A833 /* Build configuration list for PBXProject "Nightstand" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = CA78684FE4931828607B99A5;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				468CDB8969FD778E504C83C4 /* XCLocalSwiftPackageReference "Packages/NightstandKit" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = B49A1952D4ECAC81CA778061 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C742F7CBA03C33693EA0E619 /* Nightstand */,
+				D72078A99815C0DD58DF68AB /* NightstandWidgets */,
+				C22BE7DD28E232A24B301280 /* NightstandMonitor */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5E257DF6E75CADF45864B85F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6D42CEBDDAF6C775BA490ACB /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		6DB597251C043B8BDC2FAA65 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		05DEB1B19C099F2967FED73E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		288B15EC83093998C650E3FE /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		5FD842062D19541339492870 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		D742D997C3A10265BDA33B0D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C22BE7DD28E232A24B301280 /* NightstandMonitor */;
+			targetProxy = F640EA13E49E4108CD98E69A /* PBXContainerItemProxy */;
+		};
+		E387F9B40BB76EF224475BC1 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = D72078A99815C0DD58DF68AB /* NightstandWidgets */;
+			targetProxy = 202EB85DE0A2B96AA91FE3A1 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		243D1F9B0A81CDF26F1FCD9B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Monitor.entitlements;
+				INFOPLIST_FILE = "Config/Monitor-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.monitor;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		27A7F9B9D1D95EF3E408489B /* Device */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Device;
+		};
+		4012653C29B914C7F83877E0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		5BB1A00ABBA65CDAC58B0FD9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Monitor.entitlements;
+				INFOPLIST_FILE = "Config/Monitor-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.monitor;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		5E663E2816D6EEF22E480E42 /* Device */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG DEVICE_BUILD";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Device;
+		};
+		73BE44FE902DDA19FC39E373 /* Device */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = "Config/Nightstand-Device.entitlements";
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Device;
+		};
+		96CE6D22B4800882D037692D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Nightstand.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		B760BF2B1FE28F6CD598248B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		C04D5AC26053C29ED5025554 /* Device */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = "Config/Monitor-Device.entitlements";
+				INFOPLIST_FILE = "Config/Monitor-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.monitor;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Device;
+		};
+		C99B66CC596584C279B6AE0A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Config/Nightstand.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = "Config/App-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		EEE184263468E1AE43A789C0 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEAD_CODE_STRIPPING = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 18.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		F0CF0127C2F4E007412F7F4B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Config/Widgets.entitlements;
+				INFOPLIST_FILE = "Config/Widgets-Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.widgets;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		43D66115BE049E0371C29A9A /* Build configuration list for PBXNativeTarget "Nightstand" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C99B66CC596584C279B6AE0A /* Debug */,
+				73BE44FE902DDA19FC39E373 /* Device */,
+				96CE6D22B4800882D037692D /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		47FA6BA88377725322C0539E /* Build configuration list for PBXNativeTarget "NightstandWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				4012653C29B914C7F83877E0 /* Debug */,
+				27A7F9B9D1D95EF3E408489B /* Device */,
+				F0CF0127C2F4E007412F7F4B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		5DCAA854575D4E1F3134ED8C /* Build configuration list for PBXNativeTarget "NightstandMonitor" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				243D1F9B0A81CDF26F1FCD9B /* Debug */,
+				C04D5AC26053C29ED5025554 /* Device */,
+				5BB1A00ABBA65CDAC58B0FD9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		B5E1C4E33F051A21BD05A833 /* Build configuration list for PBXProject "Nightstand" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				EEE184263468E1AE43A789C0 /* Debug */,
+				5E663E2816D6EEF22E480E42 /* Device */,
+				B760BF2B1FE28F6CD598248B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		468CDB8969FD778E504C83C4 /* XCLocalSwiftPackageReference "Packages/NightstandKit" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Packages/NightstandKit;
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		5F41CBEA6DB8313F9D620554 /* NightstandCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NightstandCore;
+		};
+		64974897811D5D6CBF579780 /* NightstandScenes */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NightstandScenes;
+		};
+		79B2AEAD3B718AE24CC78E35 /* NightstandCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NightstandCore;
+		};
+		8613DC17A19078309FBA5DB1 /* NightstandScenes */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NightstandScenes;
+		};
+		A038725246AB0FF55150A2D9 /* NightstandCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NightstandCore;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = C3CC7C4C3D0DD0E864E8C8E7 /* Project object */;
+}

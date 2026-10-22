@@ -1,0 +1,159 @@
+name: Nightstand
+options:
+  bundleIdPrefix: com.ethanjones.nightstand
+  deploymentTarget:
+    iOS: "18.0"
+  projectFormat: xcode16_0
+  developmentLanguage: en
+  groupSortPosition: top
+configs:
+  Debug: debug
+  Release: release
+  Device: debug
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    CODE_SIGN_STYLE: Automatic
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    DEAD_CODE_STRIPPING: YES
+  configs:
+    Device:
+      SWIFT_ACTIVE_COMPILATION_CONDITIONS: "DEBUG DEVICE_BUILD"
+packages:
+  NightstandKit:
+    path: Packages/NightstandKit
+targets:
+  Nightstand:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+        type: syncedFolder
+      - path: Shared
+        type: syncedFolder
+    dependencies:
+      - package: NightstandKit
+        product: NightstandCore
+      - package: NightstandKit
+        product: NightstandScenes
+      - target: NightstandWidgets
+      - target: NightstandMonitor
+    info:
+      path: Config/App-Info.plist
+      properties:
+        CFBundleDisplayName: Nightstand
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen:
+          UIColorName: LaunchBackground
+        NSSupportsLiveActivities: true
+        NSMotionUsageDescription: Nightstand checks whether your phone sat still overnight. Motion data never leaves your iPhone.
+        ITSAppUsesNonExemptEncryption: false
+        UIApplicationSupportsIndirectInputEvents: true
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        CFBundleURLTypes:
+          - CFBundleURLName: com.ethanjones.nightstand
+            CFBundleURLSchemes: [nightstand]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ethanjones.nightstand
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        TARGETED_DEVICE_FAMILY: "1"
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: Config/Nightstand.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: Config/Nightstand.entitlements
+        Device:
+          CODE_SIGN_ENTITLEMENTS: Config/Nightstand-Device.entitlements
+  NightstandWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+        type: syncedFolder
+      - path: Shared
+        type: syncedFolder
+    dependencies:
+      - package: NightstandKit
+        product: NightstandCore
+      - package: NightstandKit
+        product: NightstandScenes
+    info:
+      path: Config/Widgets-Info.plist
+      properties:
+        CFBundleDisplayName: Nightstand
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ethanjones.nightstand.widgets
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_ENTITLEMENTS: Config/Widgets.entitlements
+  NightstandMonitor:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Monitor
+        type: syncedFolder
+    dependencies:
+      - package: NightstandKit
+        product: NightstandCore
+    info:
+      path: Config/Monitor-Info.plist
+      properties:
+        CFBundleDisplayName: Nightstand Monitor
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.deviceactivity.monitor-extension
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NightMonitorExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ethanjones.nightstand.monitor
+        TARGETED_DEVICE_FAMILY: "1"
+      configs:
+        Debug:
+          CODE_SIGN_ENTITLEMENTS: Config/Monitor.entitlements
+        Release:
+          CODE_SIGN_ENTITLEMENTS: Config/Monitor.entitlements
+        Device:
+          CODE_SIGN_ENTITLEMENTS: Config/Monitor-Device.entitlements
+schemes:
+  Nightstand:
+    build:
+      targets:
+        Nightstand: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: true
+      targets:
+        - package: NightstandKit/NightstandCoreTests
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+  Nightstand Device:
+    build:
+      targets:
+        Nightstand: all
+    run:
+      config: Device
+    test:
+      config: Device
+      targets:
+        - package: NightstandKit/NightstandCoreTests
+    archive:
+      config: Release

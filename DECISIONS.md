@@ -1,0 +1,140 @@
+# Nightstand — Design Decisions
+
+Decisions made while building Stage 1, with the reason for each. Research behind them lives in
+[`docs/research/`](docs/research) (design brief from award-winning apps; platform fact-check).
+
+---
+
+## Platform & architecture
+
+### D-01 · Deployment target is iOS 18.0
+The spec allows "iOS 17 or later". iOS 18 adds `Text(.currentDate, format:)` (`TimeDataSource`), the
+only way to show a **live wall-clock** in a Live Activity without the app running. Verified on the
+iOS 26.3 simulator Lock Screen: it ticks minute-by-minute with no updates. iOS 17 has no equivalent
+(`Text(startOfDay, style: .timer)` breaks at midnight and can't do 12-hour time). iOS 18 runs on
+exactly the same iPhones as iOS 17 (XS/XR and later), so nothing is lost.
+
+### D-02 · The night scene is a "living painting" driven only by dates
+The app isn't running overnight and there's no push server, so everything that moves in the Live
+Activity is driven by system-rendered timer views. A simulator spike (Lock Screen, iOS 26.3) found:
+
+| Technique | Result |
+|---|---|
+| `Text(.currentDate, format: .dateTime.hour().minute())` | ✅ live clock |
+| `ProgressView(timerInterval:)` used as a **mask** | ✅ keeps animating |
+| …masked 3× | ✅ the ~25%-opaque track "ghost" drops to ~1.5% |
+| reveal mask + lagged `destinationOut` cover in a `compositingGroup` | ✅ a single object glides across with **zero updates** |
+| custom `DiscreteFormatStyle` / custom `ProgressViewStyle` | ❌ renderer can't decode app types, blanks the view |
+| `staleDate` → `isStale` re-render | ❌ didn't re-render on its own; never rely on it |
+
+These became reusable primitives in `NightstandScenes/LivingPainting.swift`: `timerReveal`,
+`appears(at:)`, `disappears(at:)`, `TimerGlide` (the ship's running light crossing the water) and
+`TimerSteps` (discrete positions). Nights longer than the ~8 h Live Activity limit stay correct
+because every element is date-driven: when iOS ends the activity it lingers up to 4 h on the Lock
+Screen with timers still running, and the ship's arrival at wake-up is itself a timed reveal.
+
+### D-03 · XcodeGen with synced folders; the generated project is committed
+`project.yml` is the source of truth; `Nightstand.xcodeproj` is generated and committed so the project
+opens without tools. Targets use Xcode 16 **synchronized folders**, so adding a Swift file never edits
+the `.pbxproj`. Regenerate after editing `project.yml`: `xcodegen generate`.
+
+### D-04 · Code lives in a local package, split by who may link it
+- **NightstandCore** — rules, models, constants, App Group store, story tables, Live Activity
+  attributes. No UI. Linked by the app, the widget extension **and** the DeviceActivityMonitor
+  extension (which has a ~6 MB memory ceiling, so it must never link the art).
+- **NightstandScenes** — all art, drawn in SwiftUI. App + widgets only.
+- **SceneRenderer** — a macOS command-line tool (`swift run SceneRenderer`) that renders every scene
+  to PNG, so the art can be reviewed without a simulator.
+Core tests run in seconds with `swift test`, and through the app scheme with `xcodebuild test`.
+
+### D-05 · Shared state: App Group JSON + per-night usage ledgers (SwiftData for the log)
+`state.json` holds the `GameState` (schedule, progress, active night, unseen morning). Usage readings go
+to separate `ledger-<night>.json` files so the monitor extension only ever appends to its own file
+and never races the app's writes. Both are guarded by `NSFileCoordinator`; a Darwin notification tells
+other processes to reload. The full keeper's log uses SwiftData (app only) because it is append-only,
+browsable history; game rules never depend on it.
+
+### D-06 · Injectable clock; pure engine
+`NightEngine` takes a `GameClock` and a `Calendar`, and every rule is a pure function of explicit
+dates. Tests use `FixedClock` in a fixed time zone. This is what makes fast-forward, "jump to morning"
+and deterministic tests possible.
+
+### D-07 · Intents compiled into app + widget; the app does the work
+`LightTheLampIntent` is a `LiveActivityIntent`: iOS runs it **in the app's process** (launching it in
+the background if needed), which is what allows `Activity.request` from a widget button, Shortcuts or
+Siri. The source lives in `Shared/`, compiled into both targets (the widget needs the type for
+`Button(intent:)`). The app registers itself as the `LampService` in `App.init`. Putting intents in the
+Swift package was rejected: Apple's support for App Intents in static packages is inconsistent across
+sources (see platform-facts Q10).
+
+### D-08 · Screen Time is isolated behind a build configuration
+FamilyControls needs a paid developer account. The `Debug`/`Release` configurations carry only the
+App Group entitlement, so the simulator builds with no special capability. The **`Device`**
+configuration (scheme "Nightstand Device") adds `com.apple.developer.family-controls` to the app and
+the monitor extension. The monitor extension is its own target, links only Core, and is inert in the
+simulator; the app picks `SimulatedDetector` whenever Screen Time isn't authorized and configured.
+
+### D-09 · The monitor extension writes; the app catches up
+Research (platform-facts Q3) found no supported way for a DeviceActivityMonitor extension to update a
+Live Activity (`Activity.activities` is empty outside the app process). So the extension only writes
+usage readings to the shared ledger; the lamp state in StandBy catches up the next time the app runs,
+and the morning summary always reflects every penalty. Stage 2 includes a probe to confirm.
+
+### D-10 · Swift 5 language mode, Swift Testing
+Swift 6 strict concurrency adds a lot of friction around ActivityKit/WidgetKit callbacks for no user
+benefit here; the package and targets use Swift 5 mode. Tests use Swift Testing (`@Test`, `#expect`),
+including a property-style test that random sequences of nights never remove progress.
+
+---
+
+## Game rules
+
+### D-11 · Four outcomes, none of them "sunk"
+| Outcome | When | Ship | Row |
+|---|---|---|---|
+| **Clear night** | no use, full window | docks at dawn | +1 |
+| **Brief glance** | ≥ 1 min use (lamp flickers) | docks at dawn | +1 |
+| **Late arrival** | ≥ 5 min (lamp dims), or lit late / ended early | docks late, still safe | +1 |
+| **Waited offshore** | ≥ 15 min (lamp dark for a while), or < 75% of the window covered | anchors offshore, docks with the next good night | resets |
+
+The outcome is the worse of the usage tier and the coverage tier. All thresholds live in
+`GameConstants.swift`. A ship that waits offshore isn't lost: it comes in with the next good night
+("The Marigold and two more reached port").
+
+### D-12 · Reward the schedule, not the longest time
+Only the player's bedtime-to-wake window counts. Lighting early adds nothing, use after wake-up is
+ignored, and leaving the phone on the charger all day doesn't help. Graces: lighting up to 45 min
+after bedtime and ending up to 30 min before wake still count as a full window.
+
+### D-13 · "Nights in a row" counts nights the ship made port
+A dim night still counts (the ship arrived, just late). The row resets only after a dark night or a
+skipped night. **World growth is driven by total ships docked, never by the row**, so a reset never
+undoes anything. This follows Gentler Streak's (Apple Design Award 2024, Social Impact) lesson that a
+modest night is still a good night, and its habit of comparing you to your own history. The best run
+is always shown next to the current one, and a reset reads "A new run begins."
+
+### D-14 · One new thing every good morning
+Each docked ship adds one piece to the world, 24 in all: ships at anchor (1–3), a harbor (4–9), a
+village (10–15) and a town (16–24). The research brief suggested a slower cadence (a piece every
+3 nights). We chose one per ship because "see what the light accomplished" every morning *is* the core
+loop; a visible payoff after every good night keeps the habit rewarding. There are no locked slots or
+countdowns. The catalog can be extended without changing any rule.
+
+### D-15 · Fast-forward nights chain like real nights
+Debug fast-forward compresses the player's window so that one real minute equals one hour, starting
+now. Successive fast-forward nights take consecutive night keys, so streaks can be tested in minutes.
+A real night afterwards picks the row up from there.
+
+---
+
+## Experience & design
+*(Art, motion, sound and copy decisions are recorded below by each build pass.)*
+
+### D-16 · StandBy shows the minimal presentation first
+The HIG and research say StandBy first shows a Live Activity's **minimal** view and fills the screen
+(the Lock Screen view at 2×) only after a tap. Both are designed: a lamp glyph that reads in a 28 pt
+circle, and the full scene. Whether the full scene persists overnight is a Stage 2 device check.
+
+### D-17 · Placeholder identifiers
+Bundle IDs use `com.ethanjones.nightstand*` and the App Group is `group.com.ethanjones.nightstand`.
+Change both in `project.yml` and `SharedStore.appGroupID` if the developer team needs different ones.

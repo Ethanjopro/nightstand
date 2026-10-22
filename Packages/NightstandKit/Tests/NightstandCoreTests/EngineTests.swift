@@ -1,0 +1,171 @@
+import Foundation
+import Testing
+@testable import NightstandCore
+
+@Suite("Night engine")
+struct EngineTests {
+
+    @Test func cannotLightDuringTheDay() {
+        var state = GameState.initial
+        let e = engine(at: date(2026, 10, 21, 13))
+        guard case .tooEarly(let opens, let window) = e.availability(in: state) else { Issue.record("expected tooEarly"); return }
+        #expect(window == oct21)
+        #expect(opens == oct21.start.addingTimeInterval(-GameConstants.lightingOpensBeforeBedtime))
+        #expect(throws: NightEngineError.self) { try e.lightLamp(&state) }
+    }
+
+    @Test func lightThenResolveAtWake() throws {
+        var state = GameState.initial
+        let night = try engine(at: date(2026, 10, 21, 22, 10)).lightLamp(&state)
+        #expect(night.window == oct21)
+        #expect(night.key == key(2026, 10, 21))
+        #expect(night.shipName == ShipNames.name(forShip: 0))
+
+        // Not due before wake.
+        #expect(engine(at: date(2026, 10, 22, 5)).resolveIfDue(&state, ledger: nil) == nil)
+        // Due after wake.
+        let result = try #require(engine(at: date(2026, 10, 22, 8)).resolveIfDue(&state, ledger: ledger(0)))
+        #expect(result.outcome == .clearNight)
+        #expect(result.endedAt == oct21.end, "resolved at wake-up, not when the app happened to open")
+        #expect(result.newPieceIDs == ["ship.sloop"])
+        #expect(state.activeNight == nil)
+        #expect(state.unseenMorning == result)
+        #expect(state.progress.shipsDocked == 1)
+        #expect(state.progress.currentStreak == 1)
+    }
+
+    @Test func alreadyLitAndAlreadyKept() throws {
+        var state = GameState.initial
+        try engine(at: date(2026, 10, 21, 22, 30)).lightLamp(&state)
+        if case .alreadyLit = engine(at: date(2026, 10, 21, 23)).availability(in: state) {} else { Issue.record("expected alreadyLit") }
+        // Ending early, then trying again the same night.
+        let r = try engine(at: date(2026, 10, 22, 1)).endNight(&state, ledger: nil)
+        #expect(r.endedEarly)
+        #expect(r.outcome == .waitedOffshore)
+        if case .alreadyKept = engine(at: date(2026, 10, 22, 2)).availability(in: state) {} else { Issue.record("expected alreadyKept") }
+        // The next evening is fine.
+        if case .ready = engine(at: date(2026, 10, 22, 21)).availability(in: state) {} else { Issue.record("expected ready") }
+    }
+
+    @Test func jumpToMorningResolvesAtWindowEnd() throws {
+        var state = GameState.initial
+        let night = try engine(at: date(2026, 10, 21, 22, 30)).lightLamp(&state)
+        let r = try engine(at: date(2026, 10, 21, 22, 31)).endNight(&state, ledger: ledger(0), at: night.window.end)
+        #expect(r.outcome == .clearNight)
+        #expect(!r.endedEarly)
+    }
+
+    @Test func fastForwardNightsCompressAndChain() throws {
+        var state = GameState.initial
+        let noon = date(2026, 10, 21, 12)
+        let n1 = try engine(at: noon).lightLamp(&state, fastForward: true)
+        #expect(n1.isFastForward)
+        #expect(n1.window.duration == schedule.nominalDuration / 60, "1 minute = 1 hour")
+        try engine(at: noon).endNight(&state, ledger: nil, at: n1.window.end)
+        let n2 = try engine(at: noon.addingTimeInterval(600)).lightLamp(&state, fastForward: true)
+        #expect(n2.key.days(since: n1.key, calendar: cal) == 1)
+        try engine(at: noon).endNight(&state, ledger: nil, at: n2.window.end)
+        #expect(state.progress.currentStreak == 2)
+        // A real night that evening still counts after the fast-forward ones.
+        let real = try engine(at: date(2026, 10, 21, 22, 30)).lightLamp(&state)
+        let r = try engine(at: date(2026, 10, 22, 7)).endNight(&state, ledger: nil, at: real.window.end)
+        #expect(state.progress.shipsDocked == 3)
+        #expect(r.streakAfter == 3)
+    }
+
+    @Test func historyIsTrimmed() throws {
+        var state = GameState.initial
+        var t = date(2026, 1, 1, 12)
+        for _ in 0..<(GameConstants.recentHistoryLimit + 5) {
+            let n = try engine(at: t).lightLamp(&state, fastForward: true)
+            try engine(at: t).endNight(&state, ledger: nil, at: n.window.end)
+            t = t.addingTimeInterval(3600)
+        }
+        #expect(state.recentNights.count == GameConstants.recentHistoryLimit)
+        #expect(state.progress.shipsDocked == GameConstants.recentHistoryLimit + 5)
+    }
+}
+
+@Suite("Shared store and simulated detector")
+struct StoreTests {
+    func tempStore() -> SharedStore {
+        SharedStore(directory: FileManager.default.temporaryDirectory.appendingPathComponent("nightstand-tests-\(UUID().uuidString)"))
+    }
+
+    @Test func stateRoundTrips() throws {
+        let store = tempStore()
+        #expect(store.load() == .initial)
+        let saved = store.update { $0.hasOnboarded = true; $0.progress.shipsDocked = 4 }
+        #expect(store.load() == saved)
+        #expect(store.load().progress.shipsDocked == 4)
+    }
+
+    @Test func transactDoesNotWriteOnFailure() {
+        let store = tempStore()
+        struct Boom: Error {}
+        #expect(throws: Boom.self) { try store.transact { s -> Void in s.hasOnboarded = true; throw Boom() } }
+        #expect(store.load().hasOnboarded == false)
+    }
+
+    @Test func simulatedDetectorTriggersThresholds() {
+        let store = tempStore()
+        let detector = SimulatedDetector(store: store)
+        let night = ActiveNight(key: key(2026, 10, 21), window: oct21, litAt: oct21.start, shipName: "Marigold")
+        let t = oct21.start.addingTimeInterval(3600)
+        detector.trigger(.flicker, on: night, at: t)
+        #expect(detector.ledger(for: night).peakLevel == .flicker)
+        detector.trigger(.dim, on: night, at: t.addingTimeInterval(60))
+        #expect(detector.ledger(for: night).peakLevel == .dim)
+        detector.trigger(.flicker, on: night, at: t.addingTimeInterval(120))
+        #expect(detector.ledger(for: night).peakLevel == .dim, "triggers never lower the total")
+        detector.addUse(10 * 60, to: night, at: t.addingTimeInterval(180))
+        #expect(detector.ledger(for: night).peakLevel == .dark)
+        store.pruneLedgers(keeping: nil)
+        #expect(detector.ledger(for: night).samples.isEmpty)
+    }
+}
+
+@Suite("Morning story")
+struct StoryTests {
+    func result(_ outcome: NightOutcome, streak: Int = 3, arrived: Int = 1, pieces: [String] = [], missed: Int = 0, best: Bool = false) -> NightResult {
+        NightResult(id: UUID(), key: key(2026, 10, 21), window: oct21, litAt: oct21.start, endedAt: oct21.end,
+                    shipName: "Saltwater Rose", totalUsage: 0, peakLamp: outcome == .waitedOffshore ? .dark : outcome == .lateArrival ? .dim : .steady,
+                    coverage: 1, outcome: outcome, litLate: false, endedEarly: false, shipsArrived: arrived,
+                    streakAfter: outcome.shipDocked ? streak : 0, isNewBest: best, missedNightsBefore: missed, newPieceIDs: pieces)
+    }
+
+    @Test(arguments: NightOutcome.allCases)
+    func everyOutcomeTellsThreeShortLines(outcome: NightOutcome) {
+        let s = MorningStoryWriter.story(for: result(outcome))
+        #expect(s.title == "While you slept")
+        #expect(s.lines.count == 3)
+        #expect(s.lines.allSatisfy { $0.count <= 48 && !$0.contains("{") })
+        #expect(!s.log.contains("{"))
+        #expect(s.log.first?.isUppercase == true)
+    }
+
+    @Test func goodNightReadsLikeTheSpec() {
+        let s = MorningStoryWriter.story(for: result(.clearNight, streak: 7))
+        #expect(s.lines[0].contains("lamp") || s.lines[0].contains("flicker"))
+        #expect(s.lines[1].contains("Saltwater Rose"))
+        #expect(s.lines[2].contains("Seven nights in a row"))
+    }
+
+    @Test func darkNightIsGentle() {
+        let s = MorningStoryWriter.story(for: result(.waitedOffshore))
+        let all = (s.lines + [s.log]).joined(separator: " ").lowercased()
+        for harsh in ["sank", "sunk", "fail", "lost", "broke", "shame"] { #expect(!all.contains(harsh)) }
+        #expect(s.lines[1].contains("offshore") || s.lines[1].contains("anchor"))
+    }
+
+    @Test func unlockLineNamesThePiece() {
+        let s = MorningStoryWriter.story(for: result(.clearNight, pieces: ["village.cottage.blue"]))
+        #expect(s.unlock == "New on the cliff: a blue cottage.")
+        let two = MorningStoryWriter.story(for: result(.clearNight, arrived: 2, pieces: ["ship.sloop", "ship.fishing"]))
+        #expect(two.unlock == "New in the cove: a little sloop and a red fishing boat.")
+    }
+
+    @Test func storyIsDeterministic() {
+        #expect(MorningStoryWriter.story(for: result(.briefGlance)) == MorningStoryWriter.story(for: result(.briefGlance)))
+    }
+}
