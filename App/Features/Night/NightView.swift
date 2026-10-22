@@ -31,6 +31,7 @@ struct NightView: View {
         .background(Color.black.ignoresSafeArea())
         .contentShape(Rectangle())
         .onTapGesture { showControls() }
+        .overlay { veil }
         .overlay(alignment: .bottom) { controls }
         .overlay(alignment: .top) { noticeLine }
         .statusBarHidden(true)
@@ -76,6 +77,22 @@ struct NightView: View {
             voyage: timeline.litAt...max(timeline.litAt, timeline.arrival(voyageEnd)),
             wake: timeline.scene(night.window.end),
             at: sceneNow, clock: .fixed(sceneNow), caption: .litSince(timeline.litAt), rendering: .animated)
+    }
+
+    // MARK: Veil
+
+    /// The painting was tuned for a 160 pt strip; full screen at 2 a.m. its sea is a bright slab
+    /// on the nightstand. Once the controls have gone, a black veil settles over everything, so the
+    /// room stays dark and the lamp is still the brightest thing in it. A tap lifts it with the
+    /// controls. Taps pass through it.
+    private var veil: some View {
+        let lifted = controlsVisible || voiceOver
+        return Color.black
+            .opacity(lifted ? 0 : DS.Night.veil)
+            .ignoresSafeArea()
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .animation(.easeInOut(duration: lifted ? 0.35 : 0.9), value: lifted)
     }
 
     // MARK: Controls
@@ -172,6 +189,11 @@ struct InAppNightTimeline {
         guard night.isFastForward else { return voyageEnd }
         return scene(night.window.end).addingTimeInterval(voyageEnd.timeIntervalSince(night.window.end))
     }
+}
+
+extension DS.Night {
+    /// How dark the veil over the in-app night is. The clock (#FFEBDF) under it stays about 5:1.
+    static let veil: Double = 0.45
 }
 
 /// A faint, tappable label on the night: barely there, readable when wanted.
