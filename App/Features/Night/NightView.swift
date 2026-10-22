@@ -32,10 +32,16 @@ struct NightView: View {
         .contentShape(Rectangle())
         .onTapGesture { showControls() }
         .overlay(alignment: .bottom) { controls }
+        .overlay(alignment: .top) { noticeLine }
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .preferredColorScheme(.dark)
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+            // Something worth knowing at bedtime (e.g. Live Activities are off, so StandBy won't
+            // show the lamp): let it be read once, faintly, then fade with the controls.
+            if model.notice != nil { showControls() }
+        }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             hideTask?.cancel()
@@ -86,6 +92,24 @@ struct NightView: View {
         .opacity(visible ? 1 : 0)
         .allowsHitTesting(visible)
         .animation(.easeInOut(duration: visible ? 0.35 : 0.9), value: visible)
+    }
+
+    /// A pending notice, shown only alongside the controls and in the same faint ink.
+    @ViewBuilder
+    private var noticeLine: some View {
+        if let notice = model.notice {
+            let visible = controlsVisible || voiceOver
+            Text(notice)
+                .font(DS.Font.label(14))
+                .foregroundStyle(DS.Night.controlInk)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 420)
+                .padding(.horizontal, 32)
+                .padding(.top, 24)
+                .opacity(visible ? 1 : 0)
+                .animation(.easeInOut(duration: visible ? 0.35 : 0.9), value: visible)
+                .allowsHitTesting(false)
+        }
     }
 
     private func showControls() {
