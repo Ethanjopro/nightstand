@@ -1,10 +1,269 @@
 import SwiftUI
 import NightstandCore
-import NightstandScenes
 
-/// (Stub — replaced by its owning build pass. Keep the type name and initializer.)
+/// Settings: the player's window, how nights are scored, sensory feedback, Screen Time and, tucked
+/// under Advanced, the detector mode and the debug menu.
 struct SettingsView: View {
 
     @Environment(AppModel.self) private var model
-    var body: some View { Text("SettingsView") }
+    @Environment(Router.self) private var router
+    @Environment(\.dismiss) private var dismiss
+
+    /// The schedule being edited. nil means "show what is saved". An invalid draft stays on screen
+    /// (so the dial doesn't snap back under the player's finger) but is never saved.
+    @State private var draft: SleepSchedule?
+    @State private var showsScreenTimeSetup = false
+
+    private var preferences: Preferences { model.state.preferences }
+    private var lampIsLit: Bool { model.state.activeNight != nil }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                scheduleSection
+                scoringSection
+                feelSection
+                screenTimeSection
+                advancedSection
+                aboutSection
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .background(DS.Shell.paper.ignoresSafeArea())
+            .navigationTitle("Settings")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(DS.Shell.paper, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { commitSchedule(); dismiss() }
+                        .font(DS.Shell.ui(.body, weight: .semibold))
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .tint(DS.Shell.sage)
+        // Save the window half a second after the last change, so dragging the dial doesn't
+        // rewrite the shared state (and reload every widget) on every step.
+        .task(id: draft) {
+            guard draft != nil else { return }
+            try? await Task.sleep(for: .milliseconds(500))
+            guard !Task.isCancelled else { return }
+            commitSchedule()
+        }
+        .onDisappear { commitSchedule() }
+        .sheet(isPresented: $showsScreenTimeSetup) { screenTimeSheet }
+    }
+
+    // MARK: Sections
+
+    private var scheduleSection: some View {
+        Section {
+            ScheduleEditor(schedule: scheduleBinding, haptics: preferences.hapticsEnabled)
+                .padding(.vertical, 8)
+                .listRowBackground(SwiftUI.Color.clear)
+                .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
+        } header: {
+            header("Your night")
+        } footer: {
+            Text(lampIsLit
+                 ? "The lamp is lit tonight, so changes begin from the next night."
+                 : "The lamp keeps watch over this window every night.")
+                .font(DS.Shell.ui(.footnote, weight: .regular))
+        }
+    }
+
+    private var scoringSection: some View {
+        Section {
+            ScoringExplainer()
+                .padding(.vertical, 6)
+        } header: {
+            header("How nights are scored")
+        }
+        .listRowBackground(DS.Shell.card)
+    }
+
+    private var feelSection: some View {
+        Section {
+            Toggle(isOn: soundBinding) {
+                rowLabel("Sound", detail: "A soft bell when the lamp is lit, a swell at sunrise.")
+            }
+            Toggle(isOn: hapticsBinding) {
+                rowLabel("Haptics", detail: "Gentle taps at the big moments.")
+            }
+        } header: {
+            header("Feel")
+        }
+        .listRowBackground(DS.Shell.card)
+    }
+
+    private var screenTimeSection: some View {
+        Section {
+            HStack(spacing: 12) {
+                Circle()
+                    .fill(preferences.screenTimeConfigured ? DS.Shell.sage : DS.Shell.hairline)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
+                Text(preferences.screenTimeConfigured ? "On, watching the apps you chose" : "Off, the lamp won't notice phone use")
+                    .font(DS.Shell.ui(.subheadline))
+                    .foregroundStyle(DS.Color.moonlight)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+
+            Button(preferences.screenTimeConfigured ? "Change apps" : "Set up Screen Time") {
+                showsScreenTimeSetup = true
+            }
+            .font(DS.Shell.ui(.body))
+        } header: {
+            header("Screen Time")
+        } footer: {
+            Text(screenTimeNote)
+                .font(DS.Shell.ui(.footnote, weight: .regular))
+        }
+        .listRowBackground(DS.Shell.card)
+    }
+
+    private var advancedSection: some View {
+        Section {
+            VStack(alignment: .leading, spacing: 10) {
+                rowLabel("Phone-use detector", detail: nil)
+                Picker("Phone-use detector", selection: detectorBinding) {
+                    Text("Automatic").tag(DetectorMode.automatic)
+                    Text("Simulated").tag(DetectorMode.simulated)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+            }
+            .padding(.vertical, 4)
+
+            Toggle(isOn: debugMenuBinding) {
+                rowLabel("Show debug menu", detail: nil)
+            }
+            if preferences.showsDebugMenu {
+                Button("Open debug menu") { router.swap(to: .debug) }
+                    .font(DS.Shell.ui(.body))
+            }
+        } header: {
+            header("Advanced")
+        } footer: {
+            Text("Automatic uses Screen Time on a real iPhone. Simulated lets you trigger the lamp yourself from the debug menu.")
+                .font(DS.Shell.ui(.footnote, weight: .regular))
+        }
+        .listRowBackground(DS.Shell.card)
+    }
+
+    private var aboutSection: some View {
+        Section {
+            Button {
+                router.swap(to: .log)
+            } label: {
+                HStack {
+                    Text("Keeper's log").foregroundStyle(DS.Color.moonlight)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(DS.Shell.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .font(DS.Shell.ui(.body))
+        } footer: {
+            Text(versionText)
+                .font(DS.Shell.ui(.footnote, weight: .regular))
+                .frame(maxWidth: .infinity, alignment: .center)
+                .padding(.top, 12)
+        }
+        .listRowBackground(DS.Shell.card)
+    }
+
+    // MARK: Screen Time sheet
+
+    private var screenTimeSheet: some View {
+        NavigationStack {
+            ScreenTimeSetupView { configured in
+                // Re-opening setup and backing out must not switch off a working selection; Screen
+                // Time access is revoked in the system Settings app, not here.
+                if configured { model.updatePreferences { $0.screenTimeConfigured = true } }
+                showsScreenTimeSetup = false
+            }
+            .navigationTitle("Screen Time")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { showsScreenTimeSetup = false }
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .tint(DS.Shell.sage)
+    }
+
+    // MARK: Bindings
+
+    private var scheduleBinding: Binding<SleepSchedule> {
+        Binding(get: { draft ?? model.state.schedule }, set: { draft = $0 })
+    }
+
+    private var soundBinding: Binding<Bool> {
+        Binding(get: { preferences.soundEnabled }, set: { v in model.updatePreferences { $0.soundEnabled = v } })
+    }
+
+    private var hapticsBinding: Binding<Bool> {
+        Binding(get: { preferences.hapticsEnabled }, set: { v in model.updatePreferences { $0.hapticsEnabled = v } })
+    }
+
+    private var detectorBinding: Binding<DetectorMode> {
+        Binding(get: { preferences.detectorMode }, set: { v in model.updatePreferences { $0.detectorMode = v } })
+    }
+
+    private var debugMenuBinding: Binding<Bool> {
+        Binding(get: { preferences.showsDebugMenu }, set: { v in model.updatePreferences { $0.showsDebugMenu = v } })
+    }
+
+    // MARK: Actions
+
+    /// Saves the draft if it is a valid window that differs from what is stored. The active night
+    /// carries its own window, so this only ever affects the next night.
+    private func commitSchedule() {
+        guard let draft, draft.isValid, draft != model.state.schedule else { return }
+        model.updateSchedule(draft)
+    }
+
+    // MARK: Pieces
+
+    private func header(_ title: String) -> some View {
+        Text(title)
+            .font(DS.Shell.ui(.subheadline, weight: .semibold))
+            .foregroundStyle(DS.Shell.secondary)
+            .textCase(nil)
+    }
+
+    private func rowLabel(_ title: String, detail: String?) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(DS.Shell.ui(.body))
+                .foregroundStyle(DS.Color.moonlight)
+            if let detail {
+                Text(detail)
+                    .font(DS.Shell.ui(.footnote, weight: .regular))
+                    .foregroundStyle(DS.Shell.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+
+    private var screenTimeNote: String {
+        #if targetEnvironment(simulator)
+        "Screen Time only runs on a real iPhone, so it can't be set up in the Simulator. Nightstand counts minutes, never what you do."
+        #else
+        "Needs your permission. Nightstand counts minutes, never what you do."
+        #endif
+    }
+
+    private var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "0"
+        let build = info?["CFBundleVersion"] as? String ?? "0"
+        return "Nightstand \(version) (\(build))"
+    }
 }
