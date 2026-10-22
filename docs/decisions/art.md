@@ -182,6 +182,10 @@ silhouettes one step above the cliff, with tiny gold panes (at most two per hous
 - **Night:** the ember ramp above, so a widget at night matches StandBy.
 - The diorama framing fits x −76 ± 182 by y −145…+90 and keeps the lighthouse right of centre
   on wide frames. It works from the 158 pt small widget to full-width headers.
+- **`DioramaConfiguration.lamp == nil` means the lamp hasn't been lit (yet).** The lantern is
+  then glass that reflects the sky, with no halo and no beam. At dusk that unlit lantern is the
+  widget's quiet invitation to light it; a level means it is burning. The surfaces pass should
+  pass the live lamp level during a night and nil otherwise.
 
 ## A-11 · Lighthouse glyph
 The tower, gallery, lantern and roof are one shape in a unit square, fitted to the frame. It

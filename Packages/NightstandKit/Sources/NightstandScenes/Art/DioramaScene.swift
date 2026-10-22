@@ -13,9 +13,10 @@ struct DioramaCanvas: View {
         let palette = ScenePalette.diorama(sky)
         let world = WorldArt.cached(world: configuration.world, palette: palette)
         let (waiting, waitingGlows) = WorldArt.waiting(count: configuration.world.shipsWaiting, night: palette.isNight)
-        // The lamp burns whenever it's been lit; by day it rests.
-        let lamp: LampLevel = configuration.lamp ?? (sky == .day ? .dark : .steady)
-        let lit = configuration.lamp != nil || sky != .day
+        // nil = the lamp hasn't been lit tonight (yet): at dusk that unlit lantern is the
+        // invitation to light it. Any level means it's burning (or out, for `.dark`).
+        let lamp: LampLevel = configuration.lamp ?? .dark
+        let lit = configuration.lamp != nil && lamp != .dark
         let moves = configuration.rendering == .animated && !reduceMotion
         let glows = palette.windowLit || palette.isNight ? world.glows + waitingGlows : []
 

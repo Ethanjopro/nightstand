@@ -106,9 +106,12 @@ func main() {
             }
         }
         for ships in [0, 9, 24] {
-            render(WorldDioramaView(DioramaConfiguration(world: .lighthouse(ships: ships), sky: .dusk, rendering: .snapshot)),
+            render(WorldDioramaView(DioramaConfiguration(world: .lighthouse(ships: ships), sky: .dusk, lamp: .steady, rendering: .snapshot)),
                    size: CGSize(width: 338, height: 354), to: file("diorama-stage-\(ships)"))
         }
+        // Dusk before the lamp is lit: the unlit lantern is the invitation.
+        render(WorldDioramaView(DioramaConfiguration(world: .lighthouse(ships: 4), sky: .dusk, lamp: nil, rendering: .snapshot)),
+               size: CGSize(width: 158, height: 158), to: file("diorama-dusk-unlit-small-4"))
         render(WorldDioramaView(DioramaConfiguration(world: .lighthouse(ships: 9), sky: .night, lamp: .steady, rendering: .snapshot)).standByNightMode(),
                size: CGSize(width: 158, height: 158), to: file("diorama-night-small-9-red"))
     }
