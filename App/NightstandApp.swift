@@ -1,12 +1,26 @@
 import SwiftUI
+import SwiftData
 import NightstandCore
 
 @main
 struct NightstandApp: App {
     @Environment(\.scenePhase) private var scenePhase
     @State private var model: AppModel
+    /// The keeper's log (SwiftData). App-only; game rules never depend on it (D-05).
+    private let logContainer: ModelContainer
 
     init() {
+        // The log must be listening before anything can resolve a night, so the very first morning is
+        // written down: `model.refresh()` (from `.task`, scene activation, or a LiveActivityIntent that
+        // launches the app in the background) is what calls `NightLogRecorder.record`.
+        let container = NightLogStore.makeContainer()
+        NightLogRecorder.sink = { result in
+            NightLogStore.record(result, in: container.mainContext)
+        }
+        // A device that already has nights in the shared state starts with a filled book.
+        NightLogStore.backfillIfEmpty(from: SharedStore.shared.load().recentNights, in: container.mainContext)
+        logContainer = container
+
         // Created (and registered as the intent's LampService) at process launch, so a
         // LiveActivityIntent that launches the app in the background finds it ready.
         _model = State(initialValue: AppModel.shared)
@@ -22,6 +36,7 @@ struct NightstandApp: App {
                 }
                 .onOpenURL { url in Task { await model.handle(url) } }
         }
+        .modelContainer(logContainer)
     }
 }
 
