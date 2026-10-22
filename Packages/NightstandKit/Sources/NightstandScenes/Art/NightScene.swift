@@ -189,7 +189,7 @@ struct NightCanvas: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             if let caption = configuration.caption {
-                captionText(caption)
+                captionText(caption, alignment: t.alignment == .leading ? .leading : .center)
                     .font(.system(size: t.captionSize, weight: .medium, design: .rounded))
                     .foregroundStyle(palette.inkSoft)
                     .lineLimit(1)
@@ -202,15 +202,53 @@ struct NightCanvas: View {
 
     /// Widgets and the Live Activity let the system keep the caption current; the app ticks it
     /// once a minute ("Lamp lit 3h 12m"); snapshots and fast-forward nights use `at`.
-    @ViewBuilder private func captionText(_ caption: SceneCaption) -> some View {
+    /// With a named ship, "Lamp lit" gives way to "The Marigold reached port" when she docks:
+    /// in a Live Activity by timer (`disappears(at:)` / `appears(at:)`, D-02), since nothing else
+    /// will update it before the player wakes.
+    @ViewBuilder private func captionText(_ caption: SceneCaption, alignment: Alignment) -> some View {
         switch configuration.rendering {
         case .still:
-            SceneCaptionText(caption)
+            if let arrival = configuration.arrivalCaption {
+                // `disappears(at:)` erases with a full-size colour, which would take all the space
+                // offered; so both lines are laid out once, hidden, and the timed pair is drawn
+                // over that line-sized box.
+                ZStack(alignment: alignment) {
+                    SceneCaptionText(caption)
+                    Self.arrivalText(arrival.text)
+                }
+                .hidden()
+                .overlay(alignment: alignment) {
+                    ZStack(alignment: alignment) {
+                        SceneCaptionText(caption)
+                            .frame(maxWidth: .infinity, alignment: alignment)
+                            .disappears(at: arrival.at)
+                        Self.arrivalText(arrival.text)
+                            .frame(maxWidth: .infinity, alignment: alignment)
+                            .appears(at: arrival.at)
+                    }
+                }
+            } else {
+                SceneCaptionText(caption)
+            }
         case .animated where configuration.at == nil:
-            TimelineView(.everyMinute) { ctx in SceneCaptionText(caption, at: ctx.date) }
+            TimelineView(.everyMinute) { ctx in captionLine(caption, at: ctx.date) }
         case .animated, .snapshot:
-            SceneCaptionText(caption, at: configuration.at ?? Date())
+            captionLine(caption, at: configuration.at ?? Date())
         }
+    }
+
+    @ViewBuilder private func captionLine(_ caption: SceneCaption, at date: Date) -> some View {
+        if let arrival = configuration.arrivalCaption, date >= arrival.at {
+            Self.arrivalText(arrival.text)
+        } else {
+            SceneCaptionText(caption, at: date)
+        }
+    }
+
+    /// One line at the caption's size; a long name ("The Saltwater Rose reached port") shrinks a
+    /// little rather than wrap or run into the beam.
+    static func arrivalText(_ text: String) -> some View {
+        Text(text).minimumScaleFactor(0.7)
     }
 }
 
