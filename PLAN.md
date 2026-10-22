@@ -8,7 +8,7 @@ and compiles against the device SDK, but can only be exercised on a device (Stag
 | # | Item | Status | Where |
 |---|---|---|---|
 | 1 | Xcode project, targets (app, widgets + Live Activity, DeviceActivityMonitor), App Group, shared state | ✅ | `project.yml`, `NightstandCore/Store` |
-| 2 | Game rules and unit tests | ✅ 68 tests | `NightstandCore/Rules`, `Tests/` |
+| 2 | Game rules and unit tests | ✅ 74 tests | `NightstandCore/Rules`, `Tests/` |
 | 3 | Art: night scene, morning scene, world growth stages | ✅ | `NightstandScenes/Art` · [art.md](docs/decisions/art.md) |
 | 4 | Live Activity with the time built in | ✅ verified on Simulator Lock Screen | `Shared/Surfaces/ActivityViews.swift` · [surfaces.md](docs/decisions/surfaces.md) |
 | 5 | Schedule settings and the "Light the lamp" intent (widget button, Shortcuts, Control Center) | ✅ | `App/Features/Settings`, `Shared/LightTheLampIntent.swift`, `App/Intents` |

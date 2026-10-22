@@ -174,3 +174,34 @@ owning its own folders:
 
 The passes were merged with no conflicts and built after each merge. I then verified the result end
 to end in the Simulator. Finally, two Opus code reviewers and a Fable design critic reviewed it.
+
+### D-22 · What the review pass changed
+Two Opus code reviewers and a Fable design critic reviewed the merged app. Every finding was checked
+against the code before it was fixed. Records: D-23 below, A-14…A-19, X-28…X-34, S-18…S-21 and
+DT-12…DT-14.
+
+**Correctness**
+- `refresh()` runs one pass at a time, and resolving a night is idempotent per night. A losing
+  concurrent call used to end *tonight's* Live Activity and delete tonight's ledger.
+- Live Activities end per night.
+- The detector is chosen again at every lighting.
+- A real night can't be counted twice after debug fast-forward nights.
+- Grace periods compress on fast-forward nights.
+- Night keys use calendar days, so they stay distinct across daylight-saving changes.
+- Lighting from an intent or deep link is refused before onboarding.
+- The Screen Time split schedule respects the 15-minute minimum and starts each half independently.
+
+**Widgets**
+- They reload through an active night.
+- After wake-up, before the app has run, they settle the night with the app's own engine, so the
+  streak and outcome they show match the morning.
+
+**Feel**
+- The morning zooms in on the payoff (fitted to the outcome so no ship is cropped), then settles
+  as the card rises.
+- The card drops the repeated log text and shows "best" only when it beats the current run.
+- The in-app night sits under a dark veil, and stars stay small.
+- The town's lights stay dimmer than the lamp.
+- The home screen frames the world in portrait.
+- The ignition beam leaves the painted lantern.
+- After the ship arrives, the Lock Screen says "The Marigold reached port", driven only by timers.
