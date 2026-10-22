@@ -83,7 +83,7 @@ container, which exists only to share game state with the extensions (D-05). If 
 log falls back to memory (it lasts one session) rather than crashing; the game never depends on the log.
 
 ### S-13 · The logbook records, it never grades
-Newest first, grouped by month, one line per night: a date and the ship's line from the story ("The Marigold
+Newest first, grouped by month (a night is filed by the evening it began, so one lit on 31 Oct and ended on 1 Nov stays in October), one line per night: a date and the ship's line from the story ("The Marigold
 reached port.", "The Marigold is waiting offshore."), with a lamp glyph for how the night went (steady, flickering,
 dim, or a hollow ring for a ship left waiting). A header sets this run beside your best run, your own history
 (Gentler Streak, ADA 2024; D-13). A page shows the story in New York with loose leading, the keeper's note, and

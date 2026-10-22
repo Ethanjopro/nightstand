@@ -2,14 +2,15 @@ import SwiftUI
 import SwiftData
 import NightstandCore
 
-/// The keeper's log: a quiet logbook of every night the lamp was lit, newest first. One line a night
+/// The keeper's log: a quiet logbook of every night the lamp was lit, newest first. Nights are filed
+/// by the evening they began (so a night lit on 31 Oct and ended on 1 Nov stays in October). One line a night
 /// with a lamp glyph for how it went; tap a page to read the whole morning story.
 /// It records. It never grades: a night the ship waited offshore reads as warmly as any other.
 struct KeepersLogView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \NightLogEntry.endedAt, order: .reverse) private var entries: [NightLogEntry]
+    @Query(sort: \NightLogEntry.windowStart, order: .reverse) private var entries: [NightLogEntry]
 
     var body: some View {
         NavigationStack {
@@ -84,11 +85,11 @@ struct KeepersLogView: View {
     private var months: [Month] {
         let calendar = Calendar.current
         let grouped = Dictionary(grouping: entries) { entry in
-            calendar.dateComponents([.year, .month], from: entry.endedAt)
+            calendar.dateComponents([.year, .month], from: entry.windowStart)
         }
         return grouped
             .map { components, entries in
-                let first = calendar.date(from: components) ?? entries[0].endedAt
+                let first = calendar.date(from: components) ?? entries[0].windowStart
                 return (first, Month(title: first.formatted(.dateTime.month(.wide).year()), entries: entries))
             }
             .sorted { $0.0 > $1.0 }
