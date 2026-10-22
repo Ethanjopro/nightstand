@@ -162,3 +162,93 @@ Every haptic path checks `supportsHaptics` (false in the simulator) and fails si
 change in Settings applies at once. Under Reduce Motion the sensory feedback is eased as well,
 following Pine Hearts (ADA 2026), which eases "motion and sensory feedback": taps are 40% softer
 and the hold hum tops out at 0.45 instead of 0.8. Sound is unchanged, since it has its own toggle.
+
+## Morning ("While you slept")
+
+### X-18 · The scene speaks first, then the card
+The ceremony runs in two acts.
+1. The morning scene plays alone for 3.5 s: the sky warms, the sun clears the sea, the ship docks
+   (or anchors offshore), the keeper stretches, and any new piece settles in. `Feel.sunrise`
+   (pad swell and a soft tap) starts it.
+2. After a 0.4 s pause the card rises on a critically damped spring. Its three lines follow
+   0.25 s apart. `Feel.cardLanded` fires once the spring has settled. Then come the unlock line
+   (with the chime and one soft tap), and finally the log, the stats and "Good morning".
+
+The card waits for the scene so that nothing covers the moment the light pays off, which is the
+reason the app exists. Total time to the full summary is about 5.3 s, and a tap anywhere skips
+straight to it. This order follows the brief §5 (sky 1.8 s, sun 2.2 s, card after 0.4 s, lines
+0.25 s apart, two soft haptics) and Alto's Odyssey's unhurried pacing.
+
+### X-19 · `reveal` is driven frame by frame, linearly
+`MorningSceneConfiguration.reveal` is a plain `Double` inside a value we hand to the art pass's view.
+`withAnimation` would interpolate it only if that view were `Animatable`. So the morning view drives
+it from a `TimelineView(.animation)`: elapsed / 3.5 s, linear, and it pauses at 1. The art maps its
+own sub-ranges (0.35 sun · 0.65 ship · 0.85 keeper · 1 new pieces) and eases each element itself; an
+extra curve here would shift those milestones.
+
+### X-20 · A floating card; the painting slides up to make room
+The card is a "small rounded card" (spec): cream `#FFF6EA` paper, ink `#3F2630`, 30 pt continuous
+corners and 28 pt margins, floating 14 pt from the edges. As it rises, the scene slides up by half
+the card's height (at most 24% of the screen), so the harbor stays in view above it. In landscape
+the card sits on the trailing side and the scene slides left. The card stays in the layout from
+the start (hidden off-screen) so its size is known before it moves. That way there is no jump, and
+the Reduce Motion path can place the scene from the first frame. The text scrolls only when Dynamic
+Type or a long story needs it; "Good morning" stays pinned below the text.
+
+### X-21 · Typography on the card
+"While you slept" is set in New York Semibold 30. The three story lines are New York Regular 20 with
+5 pt extra leading, because loose leading helps longer passages (HIG). The keeper's log is New York
+16 at 85% ink under a small "Keeper's log" label in SF Rounded 13. All sizes are `@ScaledMetric`, so
+the card follows Dynamic Type. The button is an ink capsule with cream text; lamp gold stays
+reserved for light.
+
+### X-22 · One quiet celebration
+The unlock line ("New on the cliff: a blue cottage.") comes with a small sage mark showing the
+piece's kind: a sailboat, waves, a house or a leaf. The mark settles in from 40% scale with no
+overshoot as the text un-blurs, together with the two-note chime and one soft tap. Sage is the
+palette's only cool note, so "new" stands apart from the warm story without the lamp's gold. There
+is no confetti, and at most one celebration per morning (brief §5, §8).
+
+### X-23 · Stats leave out zeros
+The stats are `N nights in a row · N best run · N ships in the harbor`, each a number over a small
+label, in the style of Flighty's one-value-one-label rows. A zero is never shown as a loss: after a
+dark night the first number becomes the ship **waiting offshore**, which is a fact about a safe ship
+rather than a broken run. A best run of 0 is left out. Gentler Streak's encouraging tone (brief §6)
+is the model.
+
+### X-24 · Calm path: Reduce Motion and VoiceOver
+Under Reduce Motion the scene is painted fully revealed behind a pre-dawn veil, which cross-fades
+away over 1.2 s. The card fades in rather than rising, and lines fade without sliding. There are no
+springs. VoiceOver gets the same calm path (a long visual build-up only delays the words), and
+accessibility focus moves to "While you slept" when the card appears. The scene has an accessibility
+description of the outcome ("The Marigold is docked in the harbor") and a "Show the summary" action.
+
+### X-25 · The story tables needed no changes
+Every outcome's copy comes from `MorningStoryWriter`, unchanged. Reviewing the tables against the
+brief's tone: the worst case reads "The light went out for a spell. The Marigold anchored to wait for
+light. She'll come in with your next good night." That is gentle, so Core is untouched.
+
+## World
+
+### X-26 · The world is a keepsake, not a checklist
+The world view shows the diorama large (half the screen, live sky for the time of day, the lamp lit
+if a night is under way), the stage title ("A little harbor") and a one-line summary ("9 ships have
+come home, and built 9 things."). Below that is a record that only looks back:
+- **In the harbor**: the docked ships' names, in the order they came home. Waiting ships are always
+  the newest indices, so the docked ones are ships `0..<docked`. Names repeat after 24, and each
+  name is listed once.
+- **Waiting offshore**, in italics, when relevant: "The Juniper is waiting offshore, safe and close.
+  She'll come in with your next good night."
+- **Built so far**: every piece in the order it arrived, grouped under its stage. Each piece is a
+  sage mark on a thin thread that runs through the stage, with the morning it arrived (from
+  `recentNights`) where that is still known.
+
+It has no locks, empty slots, progress bars or "next unlock in…", per the brief's Don'ts, Finch
+(Editors' Choice) rewarding a thriving world rather than a counter, and Gentler Streak. When all 24
+pieces are built, it says "The town is complete, and still they come."
+
+### X-27 · Cream paper for the morning and the world
+The morning card and the world view share the cream paper and ink. Together they read like the
+keeper's journal: warm, still and legible, set against the painting. The close button is the same
+round glass button as on Home, sitting over the painting, because a navigation bar would cut across
+the art.
