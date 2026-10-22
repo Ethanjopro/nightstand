@@ -10,9 +10,23 @@ import NightstandCore
 /// normal night rests in the lower half of the dial like a cradle for the lamp.
 struct ScheduleDial: View {
     @Binding var schedule: SleepSchedule
-    var size: CGFloat = 230
+    var size: CGFloat
     /// Selection ticks while dragging, if the player has haptics on.
-    var haptics = true
+    var haptics: Bool
+    /// True while a handle is held, so a surrounding scroll view can stand still under the finger.
+    @Binding var isDragging: Bool
+
+    /// Where on the handle the finger first landed, as minutes from the handle's centre. Dragging is
+    /// relative to this, so grabbing the edge of a handle doesn't make the time jump.
+    @State private var bedtimeGrab: Double?
+    @State private var wakeGrab: Double?
+
+    init(schedule: Binding<SleepSchedule>, size: CGFloat = 230, haptics: Bool = true, isDragging: Binding<Bool> = .constant(false)) {
+        _schedule = schedule
+        self.size = size
+        self.haptics = haptics
+        _isDragging = isDragging
+    }
 
     private let trackWidth: CGFloat = 14
     private let knob: CGFloat = 40
@@ -44,8 +58,8 @@ struct ScheduleDial: View {
             centerReadout
                 .allowsHitTesting(false)
 
-            handle(symbol: "moon.fill", label: "Bedtime", time: schedule.bedtime) { schedule.bedtime = $0 }
-            handle(symbol: "sunrise.fill", label: "Wake up", time: schedule.wake) { schedule.wake = $0 }
+            handle(symbol: "moon.fill", label: "Bedtime", time: schedule.bedtime, grab: $bedtimeGrab) { schedule.bedtime = $0 }
+            handle(symbol: "sunrise.fill", label: "Wake up", time: schedule.wake, grab: $wakeGrab) { schedule.wake = $0 }
         }
         .frame(width: size, height: size)
         .coordinateSpace(name: "dial")
@@ -70,7 +84,8 @@ struct ScheduleDial: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func handle(symbol: String, label: String, time: ClockTime, set: @escaping (ClockTime) -> Void) -> some View {
+    private func handle(symbol: String, label: String, time: ClockTime, grab: Binding<Double?>,
+                        set: @escaping (ClockTime) -> Void) -> some View {
         Image(systemName: symbol)
             .font(.system(size: 16, weight: .semibold))
             .foregroundStyle(DS.Color.ink)
@@ -80,7 +95,18 @@ struct ScheduleDial: View {
             .contentShape(Circle().inset(by: -4))
             .gesture(
                 DragGesture(minimumDistance: 0, coordinateSpace: .named("dial"))
-                    .onChanged { set(self.time(at: $0.location)) }
+                    .onChanged { value in
+                        isDragging = true
+                        let touched = minutes(at: value.location)
+                        if grab.wrappedValue == nil {
+                            grab.wrappedValue = Self.wrapped(Double(time.minutesSinceMidnight) - touched)
+                        }
+                        set(snapped(touched + (grab.wrappedValue ?? 0)))
+                    }
+                    .onEnded { _ in
+                        grab.wrappedValue = nil
+                        isDragging = false
+                    }
             )
             .position(point(for: time))
             .accessibilityElement()
@@ -106,12 +132,23 @@ struct ScheduleDial: View {
         return CGPoint(x: center.x + radius * CGFloat(cos(a)), y: center.y + radius * CGFloat(sin(a)))
     }
 
-    /// The time of day under a touch, snapped.
-    private func time(at location: CGPoint) -> ClockTime {
+    /// Minutes since midnight (0..<1440, unsnapped) at a point on the dial.
+    private func minutes(at location: CGPoint) -> Double {
         var turns = (atan2(location.y - center.y, location.x - center.x) - .pi / 2) / (2 * .pi)
         turns -= turns.rounded(.down)
-        let snapped = Int((turns * 1440 / Double(snapMinutes)).rounded()) * snapMinutes
-        return ClockTime(minutesSinceMidnight: snapped)   // 1440 wraps to 0
+        return turns * 1440
+    }
+
+    private func snapped(_ minutes: Double) -> ClockTime {
+        let steps = (minutes / Double(snapMinutes)).rounded()
+        return ClockTime(minutesSinceMidnight: Int(steps) * snapMinutes)   // wraps past midnight
+    }
+
+    /// Folds a difference of minutes into -720..<720, the short way round the dial.
+    private static func wrapped(_ delta: Double) -> Double {
+        var d = (delta + 720).truncatingRemainder(dividingBy: 1440)
+        if d < 0 { d += 1440 }
+        return d - 720
     }
 
     private func drawTicks(in context: inout GraphicsContext, size canvasSize: CGSize) {
@@ -137,10 +174,19 @@ struct ScheduleEditor: View {
     @Binding var schedule: SleepSchedule
     var haptics = true
     var dialSize: CGFloat = 230
+    /// True while the dial is being dragged (see `ScheduleDial.isDragging`).
+    @Binding var isDragging: Bool
+
+    init(schedule: Binding<SleepSchedule>, haptics: Bool = true, dialSize: CGFloat = 230, isDragging: Binding<Bool> = .constant(false)) {
+        _schedule = schedule
+        self.haptics = haptics
+        self.dialSize = dialSize
+        _isDragging = isDragging
+    }
 
     var body: some View {
         VStack(spacing: 22) {
-            ScheduleDial(schedule: $schedule, size: dialSize, haptics: haptics)
+            ScheduleDial(schedule: $schedule, size: dialSize, haptics: haptics, isDragging: $isDragging)
 
             HStack(spacing: 12) {
                 timeField("Bedtime", symbol: "moon.fill", time: $schedule.bedtime)

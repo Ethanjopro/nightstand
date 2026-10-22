@@ -13,6 +13,7 @@ struct SettingsView: View {
     /// (so the dial doesn't snap back under the player's finger) but is never saved.
     @State private var draft: SleepSchedule?
     @State private var showsScreenTimeSetup = false
+    @State private var dialIsDragging = false
 
     private var preferences: Preferences { model.state.preferences }
     private var lampIsLit: Bool { model.state.activeNight != nil }
@@ -29,6 +30,7 @@ struct SettingsView: View {
             }
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
+            .scrollDisabled(dialIsDragging)
             .background(DS.Shell.paper.ignoresSafeArea())
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
@@ -58,7 +60,7 @@ struct SettingsView: View {
 
     private var scheduleSection: some View {
         Section {
-            ScheduleEditor(schedule: scheduleBinding, haptics: preferences.hapticsEnabled)
+            ScheduleEditor(schedule: scheduleBinding, haptics: preferences.hapticsEnabled, isDragging: $dialIsDragging)
                 .padding(.vertical, 8)
                 .listRowBackground(SwiftUI.Color.clear)
                 .listRowInsets(EdgeInsets(top: 4, leading: 0, bottom: 4, trailing: 0))
