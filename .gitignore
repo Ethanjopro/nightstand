@@ -7,3 +7,4 @@ DerivedData/
 /build/
 /renders/
 Packages/NightstandKit/.build/
+.claude/worktrees/
