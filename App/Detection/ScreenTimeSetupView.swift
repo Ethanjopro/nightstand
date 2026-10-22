@@ -11,6 +11,8 @@ import SwiftUI
 struct ScreenTimeSetupView: View {
     /// Called with `true` when Screen Time is authorized and a selection was saved.
     var onFinished: (Bool) -> Void
+    /// Onboarding embeds this over its own backdrop; Settings presents it on black.
+    var paintsBackground = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 30
@@ -35,7 +37,7 @@ struct ScreenTimeSetupView: View {
 
     var body: some View {
         ZStack {
-            DS.Color.night.ignoresSafeArea()
+            if paintsBackground { DS.Color.night.ignoresSafeArea() }
             #if targetEnvironment(simulator)
             simulatorBody
             #else
@@ -118,7 +120,7 @@ struct ScreenTimeSetupView: View {
             .padding(.bottom, 8)
             .frame(maxWidth: 520)
             .frame(maxWidth: .infinity)
-            .background(DS.Color.night)
+            .background(paintsBackground ? DS.Color.night : .clear)
         }
         .familyActivityPicker(headerText: "Which apps pull you out of the night?", isPresented: $showsPicker, selection: $selection)
         .onChange(of: showsPicker) { _, isShowing in

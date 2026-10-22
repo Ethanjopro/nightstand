@@ -94,6 +94,12 @@ struct DebugMenuView: View {
                    symbol: "square.grid.2x2", enabled: true) {
                 router.swap(to: .gallery)
             }
+            // Screen Time monitor extension activity, for the Stage-2 device checks.
+            NavigationLink {
+                MonitorLogView()
+            } label: {
+                Label("Monitor log", systemImage: "list.bullet.rectangle")
+            }
         } header: {
             header("Tools")
         }

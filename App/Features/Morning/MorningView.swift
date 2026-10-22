@@ -91,7 +91,7 @@ struct MorningView: View {
 
     private func card(in size: CGSize, landscape: Bool) -> some View {
         let shown = beat >= .card
-        let maxHeight = landscape ? size.height - 24 : size.height * 0.68
+        let maxHeight = landscape ? size.height - 24 : size.height * 0.72
         return MorningCard(story: story, stats: MorningCopy.stats(result: result, progress: model.state.progress),
                            pieceKind: newPieceKind, beat: beat, calmMotion: calmMotion, maxHeight: maxHeight,
                            titleFocused: $titleFocused) {
@@ -247,7 +247,7 @@ private struct MorningCard: View {
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 22) {
+        VStack(alignment: .leading, spacing: 18) {
             VStack(alignment: .leading, spacing: 14) {
                 Text(story.title)
                     .font(DS.Font.title(titleSize))
@@ -270,7 +270,7 @@ private struct MorningCard: View {
                 MorningUnlockLine(text: unlock, kind: pieceKind, shown: beat >= .unlock, calmMotion: calmMotion, size: storySize - 2)
             }
 
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 14) {
                 Rectangle().fill(DS.Morning.hairline).frame(height: 1)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Keeper's log")
@@ -290,6 +290,7 @@ private struct MorningCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, padding)
         .padding(.top, padding + 2)
+        .padding(.bottom, 4)
     }
 }
 

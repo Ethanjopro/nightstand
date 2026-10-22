@@ -62,11 +62,14 @@ public enum NightScoring {
 
 /// When the ship reaches port, for drawing. A delay slides arrival past wake-up; it never sinks.
 public enum Voyage {
-    public static func arrival(window: NightWindow, lamp: LampLevel) -> Date {
+    /// - Parameter timeScale: 1 for real nights; fast-forward nights pass
+    ///   `GameConstants.fastForwardScale` so delays compress with the night.
+    public static func arrival(window: NightWindow, lamp: LampLevel, timeScale: Double = 1) -> Date {
+        let scale = max(timeScale, 1)
         switch lamp {
-        case .steady, .flicker: window.end
-        case .dim: window.end.addingTimeInterval(GameConstants.lateArrivalDelay)
-        case .dark: window.end.addingTimeInterval(GameConstants.offshoreDelay)
+        case .steady, .flicker: return window.end
+        case .dim: return window.end.addingTimeInterval(GameConstants.lateArrivalDelay / scale)
+        case .dark: return window.end.addingTimeInterval(GameConstants.offshoreDelay / scale)
         }
     }
 

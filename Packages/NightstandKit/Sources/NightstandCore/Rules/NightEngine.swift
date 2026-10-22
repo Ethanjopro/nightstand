@@ -168,6 +168,7 @@ public struct NightEngine: Sendable {
 
     /// When tonight's ship will reach port given the worst lamp so far.
     public func voyageArrival(for night: ActiveNight, ledger: UsageLedger?) -> Date {
-        Voyage.arrival(window: night.window, lamp: ledger?.peakLevel ?? .steady)
+        Voyage.arrival(window: night.window, lamp: ledger?.peakLevel ?? .steady,
+                       timeScale: night.isFastForward ? GameConstants.fastForwardScale : 1)
     }
 }

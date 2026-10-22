@@ -30,6 +30,12 @@ struct RootView: View {
         }
         .animation(.easeInOut(duration: 0.6), value: model.phase)
         .environment(router)
+        // Every nightstand:// link lands here. Night and morning are already shown by phase;
+        // "light" lights the lamp (AppModel.handle); "world" opens the world.
+        .onOpenURL { url in
+            if url.host == "world", model.state.hasOnboarded { router.sheet = .world }
+            Task { await model.handle(url) }
+        }
         .sheet(item: Binding(get: { router.sheet }, set: { router.sheet = $0 })) { sheet in
             Group {
                 switch sheet {

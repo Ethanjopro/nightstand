@@ -101,6 +101,7 @@ final class AppModel {
     /// Call on launch and whenever the app becomes active: catches up on the night.
     func refresh() async {
         reload()
+        await endOrphanedActivities()
         guard let night = state.activeNight else { return }
         if engine.isDue(state) {
             await resolve(night: night, endedAt: nil)
@@ -247,8 +248,8 @@ extension AppModel: LampService {
     }
 }
 
-/// Persists resolved nights to the keeper's log (SwiftData). The app-experience pass provides the
-/// real implementation; this default hook does nothing so the core loop never depends on it.
+/// Persists resolved nights to the keeper's log (SwiftData). `NightstandApp.init` installs the sink
+/// before anything can resolve a night; the core loop never depends on it.
 @MainActor
 enum NightLogRecorder {
     static var sink: ((NightResult) -> Void)?

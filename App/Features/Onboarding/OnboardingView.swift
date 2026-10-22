@@ -338,19 +338,16 @@ private struct ScreenTimePage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            PageHeader(title: "Nightstand counts minutes, never what you do.",
+            PageHeader(title: "Let the lamp notice.",
                        line: "Choose the apps that should move the lamp. It all stays on your iPhone.")
                 .padding(.horizontal, 24)
                 .padding(.top, 8)
 
             // The detection pass owns this view: authorization, the app picker, and in the Simulator
             // an explanation of in-app mode. It reports back once, with whether Screen Time is set up.
-            ScreenTimeSetupView(onFinished: onFinished)
+            ScreenTimeSetupView(onFinished: onFinished, paintsBackground: false)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-
-            Button("Not now, use in-app mode") { onFinished(false) }
-                .buttonStyle(ShellQuietButtonStyle())
-                .padding(.bottom, 8)
+                // The setup view offers its own "Skip — use in-app mode".
         }
     }
 }

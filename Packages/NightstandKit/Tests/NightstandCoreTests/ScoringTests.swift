@@ -91,6 +91,16 @@ struct ScoringTests {
         #expect(l.peakLevel == .dark)
     }
 
+    @Test func fastForwardDelaysCompressWithTheNight() {
+        let real = Voyage.arrival(window: oct21, lamp: .dim).timeIntervalSince(oct21.end)
+        let fast = Voyage.arrival(window: oct21, lamp: .dim, timeScale: GameConstants.fastForwardScale).timeIntervalSince(oct21.end)
+        #expect(fast * GameConstants.fastForwardScale == real)
+        var state = GameState.initial
+        let night = try! engine(at: date(2026, 10, 21, 12)).lightLamp(&state, fastForward: true)
+        let dimmed = UsageLedger(nightID: night.id, samples: [UsageSample(at: night.window.start, cumulative: 400, source: .simulated)])
+        #expect(engine(at: night.window.start).voyageArrival(for: night, ledger: dimmed) == night.window.end.addingTimeInterval(GameConstants.lateArrivalDelay / GameConstants.fastForwardScale))
+    }
+
     @Test func voyageArrivalSlidesButNeverDisappears() {
         #expect(Voyage.arrival(window: oct21, lamp: .steady) == oct21.end)
         #expect(Voyage.arrival(window: oct21, lamp: .dim) > oct21.end)

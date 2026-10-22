@@ -89,7 +89,7 @@ struct LighthouseEntry: TimelineEntry {
 
         if let night = state.activeNight {
             let peak = ledger?.peakLevel ?? .steady
-            let arrival = Voyage.arrival(window: night.window, lamp: peak)
+            let arrival = Voyage.arrival(window: night.window, lamp: peak, timeScale: night.isFastForward ? GameConstants.fastForwardScale : 1)
             if date < night.window.end {
                 return .night(.init(night: night, lamp: ledger?.level(at: date) ?? .steady, voyageEnd: arrival))
             }
@@ -102,7 +102,7 @@ struct LighthouseEntry: TimelineEntry {
         // The morning's story stays until the lamp can be lit again, or the player has seen it in the app.
         if let result = state.unseenMorning {
             return .morning(.init(shipName: result.shipName, outcome: result.outcome, litAt: result.litAt,
-                                  window: result.window, arrival: Voyage.arrival(window: result.window, lamp: result.peakLamp)))
+                                  window: result.window, arrival: Voyage.arrival(window: result.window, lamp: result.peakLamp, timeScale: result.isFastForward ? GameConstants.fastForwardScale : 1)))
         }
 
         switch availability {
@@ -257,7 +257,7 @@ enum LighthouseTimeline {
                 add(t)
                 t = t.addingTimeInterval(overnightStep)
             }
-            add(Voyage.arrival(window: night.window, lamp: ledger?.peakLevel ?? .steady))   // a late ship docks
+            add(Voyage.arrival(window: night.window, lamp: ledger?.peakLevel ?? .steady, timeScale: night.isFastForward ? GameConstants.fastForwardScale : 1))   // a late ship docks
             // Spells that end by themselves: a flicker steadies, a dark lamp is relit.
             if let ledger {
                 if let flickered = ledger.firstTime(reaching: GameConstants.flickerAfter) {

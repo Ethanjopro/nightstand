@@ -493,7 +493,7 @@ enum HomeCopy {
     }
 
     static func clock(_ time: ClockTime, near now: Date) -> String {
-        time.on(now, calendar: .current).formatted(.dateTime.hour(.defaultDigits(amPM: .omitted)).minute())
+        time.on(now, calendar: .current).formatted(SceneClockText.format)
     }
 
     static func lightingFailed(_ error: Error) -> String {

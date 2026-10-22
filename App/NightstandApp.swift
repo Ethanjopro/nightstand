@@ -34,7 +34,6 @@ struct NightstandApp: App {
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await model.refresh() } }
                 }
-                .onOpenURL { url in Task { await model.handle(url) } }
         }
         .modelContainer(logContainer)
     }

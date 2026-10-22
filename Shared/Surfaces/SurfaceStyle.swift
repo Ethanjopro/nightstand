@@ -1,4 +1,5 @@
 import SwiftUI
+import NightstandScenes
 import NightstandCore
 
 // Design tokens for the system surfaces (Live Activity, widgets, Control).
@@ -38,7 +39,7 @@ enum SurfaceStyle {
     }
 
     /// The time of day, without AM/PM, the same style as the scene's clock.
-    static let clockFormat = Date.FormatStyle.dateTime.hour(.defaultDigits(amPM: .omitted)).minute()
+    static var clockFormat: Date.VerbatimFormatStyle { SceneClockText.format }
 
     // MARK: Live Activity frame
 
