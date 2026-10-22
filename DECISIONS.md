@@ -128,7 +128,16 @@ A real night afterwards picks the row up from there.
 ---
 
 ## Experience & design
-*(Art, motion, sound and copy decisions are recorded below by each build pass.)*
+
+Detailed records from each build pass, each decision with its reason:
+
+| Record | Covers |
+|---|---|
+| [docs/decisions/art.md](docs/decisions/art.md) (A-01…A-13) | One world map in many framings; a night palette authored by luminance for red mode (measured contrast); hand-drawn feel from seeded geometry; lamp levels as shapes; world-growth zones; morning choreography; glyph; app icon |
+| [docs/decisions/surfaces.md](docs/decisions/surfaces.md) (S-01…S-17) | Live Activity frame (160 pt, 14 pt margins); live "Lamp lit"; Dynamic Island and StandBy minimal; one intent with four ways in (app, widget, Shortcuts, Control Center); widgets that pick content by moment; "Night Clock" StandBy widget |
+| [docs/decisions/detection.md](docs/decisions/detection.md) (DT-01…DT-11) | Nine usage events; overnight schedule plus split fallback; an idempotent monitor that only writes; CoreMotion as a quiet footnote; the Stage 2 checklist |
+| [docs/decisions/experience.md](docs/decisions/experience.md) (X-01…X-25) | Hold-to-light ceremony; a silent in-app night; synthesized sound (D major) and haptics; the morning ceremony and card; a world view with no locks |
+| [docs/decisions/shell.md](docs/decisions/shell.md) (SH-01…SH-21) | Schedule dial; scoring explainer generated from constants; SwiftData keeper's log; debug menu and surface gallery; four-screen onboarding |
 
 ### D-16 · StandBy shows the minimal presentation first
 The HIG and research say StandBy first shows a Live Activity's **minimal** view and fills the screen
@@ -138,3 +147,30 @@ circle, and the full scene. Whether the full scene persists overnight is a Stage
 ### D-17 · Placeholder identifiers
 Bundle IDs use `com.ethanjones.nightstand*` and the App Group is `group.com.ethanjones.nightstand`.
 Change both in `project.yml` and `SharedStore.appGroupID` if the developer team needs different ones.
+
+### D-18 · Bedside-clock time format
+`Date.FormatStyle.hour(.defaultDigits(amPM: .omitted))` pads US English to "01:42". The clock uses a
+locale-aware `Date.VerbatimFormatStyle` instead, giving "1:42" in 12-hour locales and "13:42" in
+24-hour ones, with no AM/PM. It is a Foundation type, so the widget renderer decodes it. Verified
+ticking in the Live Activity on the Simulator.
+
+### D-19 · "Lamp lit 3h 12m" is live text
+`Text(.dateRange(startingAt: litAt), format: Date.ComponentsFormatStyle(style: .narrow, fields: [.hour, .minute]))`
+changes once a minute with no updates. It is used in the scene caption and the surfaces. A seconds
+timer was rejected: it would tick all night and shows dashes on the Always-On display. Verified on
+the Simulator Lock Screen.
+
+### D-20 · Fast-forward nights compress delays too
+A dim or dark fast-forward night slides the ship's arrival by `delay / 60`, not by real hours, so the
+debug loop shows a late ship in about 75 seconds instead of 75 minutes.
+
+### D-21 · How Stage 1 was built
+Research came first: two agents, one compiling lessons from award-winning apps and one fact-checking
+the platform. A Simulator spike then settled the Live Activity's limits, and I wrote the core rules,
+tests and API contracts. Five build passes followed in parallel, each in its own git worktree and
+owning its own folders:
+- art and experience on Opus, where the work was design-heavy;
+- surfaces, detection and shell on Sonnet, where it was well specified.
+
+The passes were merged with no conflicts and built after each merge. I then verified the result end
+to end in the Simulator. Finally, two Opus code reviewers and a Fable design critic reviewed it.

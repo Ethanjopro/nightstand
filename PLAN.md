@@ -1,38 +1,62 @@
 # Nightstand — Build Plan & Status
 
-Stage 1 is built entirely in the iOS Simulator. Anything marked **🔶 needs real iPhone** is written
-and compiles, but can only be exercised on a device (Stage 2).
+Stage 1 was built entirely in the iOS Simulator. Anything marked **🔶 needs real iPhone** is written
+and compiles against the device SDK, but can only be exercised on a device (Stage 2).
 
 ## Stage 1 — build the app
 
-| # | Item | Status |
-|---|---|---|
-| 1 | Xcode project, targets (app, widgets + Live Activity, DeviceActivityMonitor), App Group, shared state | ✅ |
-| 2 | Game rules and unit tests | ✅ |
-| 3 | Art: night scene, morning scene, world growth stages | ⏳ |
-| 4 | Live Activity with the time built in | ⏳ |
-| 5 | Schedule settings and the "Light the lamp" intent | ⏳ |
-| 6 | Detection protocol, simulated detector, debug menu | ⏳ |
-| 7 | Morning summary, streaks, world growth | ⏳ |
-| 8 | Widgets, in-app mode, onboarding | ⏳ |
-| 9 | ScreenTimeDetector and CoreMotion | ⏳ 🔶 |
+| # | Item | Status | Where |
+|---|---|---|---|
+| 1 | Xcode project, targets (app, widgets + Live Activity, DeviceActivityMonitor), App Group, shared state | ✅ | `project.yml`, `NightstandCore/Store` |
+| 2 | Game rules and unit tests | ✅ 68 tests | `NightstandCore/Rules`, `Tests/` |
+| 3 | Art: night scene, morning scene, world growth stages | ✅ | `NightstandScenes/Art` · [art.md](docs/decisions/art.md) |
+| 4 | Live Activity with the time built in | ✅ verified on Simulator Lock Screen | `Shared/Surfaces/ActivityViews.swift` · [surfaces.md](docs/decisions/surfaces.md) |
+| 5 | Schedule settings and the "Light the lamp" intent (widget button, Shortcuts, Control Center) | ✅ | `App/Features/Settings`, `Shared/LightTheLampIntent.swift`, `App/Intents` |
+| 6 | Detection protocol, simulated detector, debug menu | ✅ | `NightstandCore/Detection`, `App/Features/Debug` · [shell.md](docs/decisions/shell.md) |
+| 7 | Morning summary, streaks, world growth | ✅ | `App/Features/Morning`, `App/Features/World` · [experience.md](docs/decisions/experience.md) |
+| 8 | Widgets, in-app mode, onboarding | ✅ | `Widgets/`, `App/Features/Night`, `App/Features/Onboarding` |
+| 9 | ScreenTimeDetector and CoreMotion | ✅ written · 🔶 needs real iPhone | `App/Detection`, `Monitor/` · [detection.md](docs/decisions/detection.md) |
 
-## Needs a real iPhone (Stage 2 checklist)
+### Verified in the Simulator (iPhone 17 Pro, iOS 26.3)
+- `xcodebuild test`: all Core tests pass. The **Nightstand** and **Nightstand Device** schemes build, and the device SDK build compiles.
+- **Onboarding → home → light the lamp**: a fast-forward night opens in-app night mode with the simulated clock.
+- **Lock Screen Live Activity, with no updates from the app:**
+  - the clock ticks;
+  - "Lamp lit 3h 12m" counts up;
+  - the ship's running light glides toward port;
+  - the docked ship appears at the arrival time;
+  - the lamp dims after the debug "Lamp dims" event.
+- **Morning ceremony**: the sunrise plays, then the "While you slept" card; "Good morning" returns home with the world grown.
+- **Surface gallery**: every widget family and Live Activity presentation, in colour and red night mode.
 
-- 🔶 **ScreenTimeDetector**: FamilyControls authorization (`.individual`), the `FamilyActivityPicker` selection, and DeviceActivity schedule events at 1/5/15 min.
-- 🔶 **NightMonitorExtension**: threshold callbacks write to the shared ledger. Probe whether `Activity.activities` is visible from the extension (D-09).
-- 🔶 **Overnight DeviceActivity schedule**: does a single schedule from 22:30 to 06:30 work, or does it need the two-interval fallback?
-- 🔶 **CoreMotion stillness** (`CMMotionActivityManager` history).
-- 🔶 **StandBy**: the minimal vs. full-screen presentation overnight, and red night-mode legibility on a real display.
-- 🔶 **Live Activity survives a full night**: the 8 h limit plus 4 h linger, timers still running, the live clock correct after midnight.
-- 🔶 **LiveActivityIntent from a locked device / bedtime Shortcut automation.**
-- 🔶 **Family Controls entitlement** in the Device configuration: requires the Apple Developer Program.
+## Stage 2 — device checkpoint (Ethan)
+
+**Setup:** join the Apple Developer Program (check first whether SMU has a team), sign in to Xcode,
+and set your team on all three targets. Then run the **"Nightstand Device"** scheme, which carries the
+Family Controls entitlement.
+
+### 🔶 Needs a real iPhone
+- 🔶 **Screen Time detection.** Authorization, the app picker, and threshold events at 1/2/5/10/15/20/30/45/60 min. Step-by-step table with expected log lines: [docs/decisions/detection.md → Stage 2 checklist](docs/decisions/detection.md#needs-a-real-iphone-stage-2-checklist-detection). Read results in Debug → *Monitor log*.
+- 🔶 **Overnight DeviceActivity schedule.** Does a single wrap-around schedule work? If not, set `ScreenTimeDetector.overnightStrategy = .splitAtMidnight` (one line).
+- 🔶 **Monitor extension.** Stays under ~6 MB. Probe whether `Activity.activities` is visible from it (D-09; 0 expected).
+- 🔶 **CoreMotion stillness.** Activity history populates `NightResult.stillness`.
+- 🔶 **Live Activity survives a full night in StandBy.** Covers the 8 h limit plus 4 h linger, the live clock across midnight, the ship's light and the arrival reveal, and how heavy the view archive is at the town stage.
+- 🔶 **StandBy presentation.** It shows the minimal lamp glyph first; tap for the full scene. Does the full scene persist overnight on an always-on iPhone? Is red night mode legible on the real panel?
+- 🔶 **LiveActivityIntent from a locked phone, and from a bedtime Shortcuts automation.**
+- 🔶 **Fallback.** If the Live Activity can't last the night: widgets ("Night Clock" in StandBy) plus in-app mode. The scene code is shared, so this is a swap, not a rewrite.
 
 ## How to run
 
 ```bash
-xcodegen generate                                   # only after editing project.yml
+xcodegen generate                                    # only after editing project.yml
 xcodebuild -scheme Nightstand -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
-cd Packages/NightstandKit && swift test             # fast rules tests on macOS
+cd Packages/NightstandKit && swift test              # fast rules tests on macOS
 cd Packages/NightstandKit && swift run SceneRenderer # PNGs of every scene → renders/
 ```
+
+In the Simulator, open the debug menu (bug icon on the home screen) for:
+- **Fast-forward a night** (1 min = 1 h), which plays a whole night in 8 minutes;
+- lamp **flickers / dims / goes dark**;
+- **Jump to morning**;
+- **Reset all state**;
+- the **Surface gallery**, which shows every widget and Live Activity view, with a red night-mode toggle.
