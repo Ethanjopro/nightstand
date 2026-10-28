@@ -19,6 +19,7 @@ let package = Package(
         .target(name: "NightstandScenes", dependencies: ["NightstandCore"]),
         .executableTarget(name: "SceneRenderer", dependencies: ["NightstandCore", "NightstandScenes"]),
         .testTarget(name: "NightstandCoreTests", dependencies: ["NightstandCore"]),
+        .testTarget(name: "NightstandScenesTests", dependencies: ["NightstandScenes", "NightstandCore"]),
     ],
     swiftLanguageModes: [.v5]
 )

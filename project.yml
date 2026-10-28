@@ -147,6 +147,7 @@ schemes:
       gatherCoverageData: true
       targets:
         - package: NightstandKit/NightstandCoreTests
+        - package: NightstandKit/NightstandScenesTests
     profile:
       config: Release
     analyze:
@@ -163,6 +164,7 @@ schemes:
       config: Device
       targets:
         - package: NightstandKit/NightstandCoreTests
+        - package: NightstandKit/NightstandScenesTests
     profile:
       config: Device Release
     archive:

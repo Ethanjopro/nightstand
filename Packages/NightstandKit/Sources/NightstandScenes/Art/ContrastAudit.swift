@@ -10,8 +10,17 @@ public enum NightContrastAudit {
         let color: Color
     }
 
+    /// One measured pair: in colour, and after StandBy's red night mode (which is what is judged).
+    public struct Check: Sendable, Hashable {
+        public let name: String
+        public let colourRatio: Double
+        public let redRatio: Double
+        public let target: Double
+        public var passes: Bool { redRatio >= target }
+    }
+
     /// Adjacent pairs that must stay apart (≥1.3:1) and text that must stay legible (≥4.5:1).
-    public static func report() -> String {
+    public static func checks() -> [Check] {
         let p = ScenePalette.night
         let sky = Step(name: "sky", color: p.sky[0])
         let cliff = Step(name: "cliff", color: p.cliff)
@@ -32,13 +41,21 @@ public enum NightContrastAudit {
             (tower, stripe, 1.3), (towerDark, sky, 1.3), (wall, cliff, 1.3), (roof, sky, 1.3), (window, wall, 1.3),
             (clock, sky, 4.5), (caption, sky, 4.5), (lamp, clock, 1.0),
         ]
+        return pairs.map { a, b, target in
+            Check(name: "\(a.name) vs \(b.name)",
+                  colourRatio: contrast(luminance(a.color), luminance(b.color)),
+                  redRatio: contrast(redLuminance(a.color), redLuminance(b.color)),
+                  target: target)
+        }
+    }
+
+    /// The printable report SceneRenderer shows.
+    public static func report() -> String {
         var lines = ["Night palette — contrast in colour / after StandBy red mode (target)"]
-        for (a, b, target) in pairs {
-            let colour = contrast(luminance(a.color), luminance(b.color))
-            let red = contrast(redLuminance(a.color), redLuminance(b.color))
-            let ok = red >= target ? "ok " : "LOW"
-            let label = "\(a.name) vs \(b.name)".padding(toLength: 30, withPad: " ", startingAt: 0)
-            lines.append("  \(ok) \(label)" + String(format: "%5.2f / %4.2f  (≥%.1f)", colour, red, target))
+        for check in checks() {
+            let label = check.name.padding(toLength: 30, withPad: " ", startingAt: 0)
+            lines.append("  \(check.passes ? "ok " : "LOW") \(label)"
+                         + String(format: "%5.2f / %4.2f  (≥%.1f)", check.colourRatio, check.redRatio, check.target))
         }
         return lines.joined(separator: "\n")
     }
@@ -73,7 +90,13 @@ public enum NightContrastAudit {
 /// How heavy the night painting is for a Live Activity archive: the number of drawn views
 /// (merged runs) and path elements at the busiest stage.
 public enum NightComplexityAudit {
-    public static func report(world: WorldSnapshot) -> String {
+    public struct Counts: Sendable, Hashable {
+        public let pathViews: Int
+        public let pathElements: Int
+        public let glows: Int
+    }
+
+    public static func counts(world: WorldSnapshot) -> Counts {
         let palette = ScenePalette.night
         let cam = SceneCamera.night(CGSize(width: 374, height: 160))
         let art = WorldArt(world: world, palette: palette)
@@ -87,8 +110,12 @@ public enum NightComplexityAudit {
             views += runs.count
             for run in runs { run.path.forEach { _ in elements += 1 } }
         }
-        let glows = art.glows.count + glowsWaiting.count
+        return Counts(pathViews: views, pathElements: elements, glows: art.glows.count + glowsWaiting.count)
+    }
+
+    public static func report(world: WorldSnapshot) -> String {
+        let c = counts(world: world)
         return "Night painting at \(world.unlockedPieceIDs.count) pieces, \(world.shipsWaiting) waiting: "
-            + "\(views) path views, \(elements) path elements, \(glows) glows"
+            + "\(c.pathViews) path views, \(c.pathElements) path elements, \(c.glows) glows"
     }
 }

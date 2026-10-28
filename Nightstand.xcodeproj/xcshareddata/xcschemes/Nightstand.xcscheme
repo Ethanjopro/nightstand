@@ -51,6 +51,17 @@
                ReferencedContainer = "container:Packages/NightstandKit">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "NightstandScenesTests"
+               BuildableName = "NightstandScenesTests"
+               BlueprintName = "NightstandScenesTests"
+               ReferencedContainer = "container:Packages/NightstandKit">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>
