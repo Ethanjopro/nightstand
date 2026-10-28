@@ -8,7 +8,7 @@ and compiles against the device SDK, but can only be exercised on a device (Stag
 | # | Item | Status | Where |
 |---|---|---|---|
 | 1 | Xcode project, targets (app, widgets + Live Activity, DeviceActivityMonitor), App Group, shared state | ✅ | `project.yml`, `NightstandCore/Store` |
-| 2 | Game rules and unit tests | ✅ 74 tests | `NightstandCore/Rules`, `Tests/` |
+| 2 | Game rules and unit tests | ✅ 101 tests (Core, Scenes, app lifecycle) | `NightstandCore/Rules`, `Packages/NightstandKit/Tests/`, `AppTests/` |
 | 3 | Art: night scene, morning scene, world growth stages | ✅ | `NightstandScenes/Art` · [art.md](docs/decisions/art.md) |
 | 4 | Live Activity with the time built in | ✅ verified on Simulator Lock Screen | `Shared/Surfaces/ActivityViews.swift` · [surfaces.md](docs/decisions/surfaces.md) |
 | 5 | Schedule settings and the "Light the lamp" intent (widget button, Shortcuts, Control Center) | ✅ | `App/Features/Settings`, `Shared/LightTheLampIntent.swift`, `App/Intents` |
@@ -18,7 +18,7 @@ and compiles against the device SDK, but can only be exercised on a device (Stag
 | 9 | ScreenTimeDetector and CoreMotion | ✅ written · 🔶 needs real iPhone | `App/Detection`, `Monitor/` · [detection.md](docs/decisions/detection.md) |
 
 ### Verified in the Simulator (iPhone 17 Pro, iOS 26.3)
-- `xcodebuild test`: all Core tests pass. The **Nightstand** and **Nightstand Device** schemes build, and the device SDK build compiles.
+- `xcodebuild test`: all Core, Scenes and app tests pass (save format, red-mode contrast, render smoke, lifecycle races). The **Nightstand** and **Nightstand Device** schemes build, and the device SDK build compiles.
 - **Onboarding → home → light the lamp**: a fast-forward night opens in-app night mode with the simulated clock.
 - **Lock Screen Live Activity, with no updates from the app:**
   - the clock ticks;
@@ -51,10 +51,13 @@ Family Controls entitlement; Product → Archive on the same scheme uses its rel
 
 ## How to run
 
+CI (GitHub Actions, `.github/workflows/ci.yml`): package tests on every push to `main`; the full
+build of both schemes plus app tests on pull requests, or on demand with `gh workflow run ci.yml`.
+
 ```bash
 xcodegen generate                                    # only after editing project.yml
 xcodebuild -scheme Nightstand -destination 'platform=iOS Simulator,name=iPhone 17 Pro' test
-cd Packages/NightstandKit && swift test              # fast rules tests on macOS
+cd Packages/NightstandKit && swift test              # fast Core + Scenes tests on macOS
 cd Packages/NightstandKit && swift run SceneRenderer # PNGs of every scene → renders/
 ```
 

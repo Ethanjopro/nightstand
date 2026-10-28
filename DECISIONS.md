@@ -204,3 +204,19 @@ against the code before it was fixed. Records: A-14…A-19, X-28…X-34, S-18…
 - The home screen frames the world in portrait.
 - The ignition beam leaves the painted lantern.
 - After the ship arrives, the Lock Screen says "The Marigold reached port", driven only by timers.
+
+### D-23 · Low-risk hardening after Stage 1
+Seven additions that protect or check what exists, without changing how the game plays:
+- **Saves survive change.** Tolerant decoders mean missing, unknown or bad fields fall back to
+  defaults. Damaged progress throws instead, and `SharedStore` backs up an unreadable `state.json`
+  before any write. 9 SaveFormat tests all failed against the old decoding.
+- **The art's safeguards are tests.** These cover the red-mode contrast pairs, a complexity budget
+  for the Live Activity archive, and render smoke tests for every stage, lamp level, outcome and sky.
+- **App lifecycle tests.** Hosted tests with injected fakes cover the race and detector bugs from
+  the review. Restoring the pre-fix `resolve()` makes 4 of them fail.
+- **Quiet motion.** The in-app night drops to 2–6 fps under its veil and in Low Power Mode. In the
+  Simulator that's about a third of the CPU.
+- **VoiceOver.** The Live Activity says "due in port by …", which stays true after arrival.
+- **Privacy manifests.** Every bundle has one: no tracking, nothing collected.
+- **CLAUDE.md and CI.** CI runs package tests on every push, and the full build plus app tests on
+  pull requests and on demand. That keeps macOS minutes low on a private repo.

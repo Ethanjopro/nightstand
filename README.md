@@ -1,5 +1,7 @@
 # Nightstand
 
+[![CI](https://github.com/Ethanjopro/nightstand/actions/workflows/ci.yml/badge.svg)](https://github.com/Ethanjopro/nightstand/actions/workflows/ci.yml)
+
 *A bedside clock that's secretly a game about putting your phone down.*
 
 At bedtime you light the lamp and put your iPhone on its charger. The phone glowing on the nightstand
