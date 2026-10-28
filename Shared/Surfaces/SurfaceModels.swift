@@ -212,7 +212,11 @@ extension LighthouseEntry {
     var spokenSummary: String? {
         switch moment {
         case .night(let night):
-            return "The lamp is lit. \(night.night.shipName) is sailing for port. \(streakTitle)."
+            // Widget entries are dated, so this one can say which side of the arrival it is.
+            let ship = night.night.shipName
+            let voyage = date >= night.voyageEnd ? "\(ship) has reached port"
+                : "\(ship) is due in port by \(night.voyageEnd.formatted(date: .omitted, time: .shortened))"
+            return "The lamp is lit. \(voyage). \(streakTitle)."
         case .morning(let morning):
             return "\(Self.arrivalLine(morning, at: date)). \(streakTitle)."
         case .resting:

@@ -16,6 +16,8 @@ struct NightView: View {
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
 
     @State private var controlsVisible = false
+    /// Low Power Mode keeps the painting quiet even with the controls up.
+    @State private var lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
     @State private var hideTask: Task<Void, Never>?
     @State private var confirmingEnd = false
 
@@ -24,8 +26,10 @@ struct NightView: View {
         // a periodic re-read of the lamp, because the scene animates itself and the clock is live.
         TimelineView(.periodic(from: .now, by: night.isFastForward ? 1 : 20)) { context in
             NightSceneView(sceneConfiguration(now: context.date))
+                .environment(\.sceneMotion, quiet ? .quiet : .full)
                 .accessibilityElement(children: .combine)
-                .accessibilityLabel(NightViewCopy.sceneDescription(night: night, lamp: model.currentLamp))
+                .accessibilityLabel(NightViewCopy.sceneDescription(night: night, lamp: model.currentLamp,
+                                                                   arrival: model.voyageEnd, now: context.date))
         }
         .ignoresSafeArea()
         .background(Color.black.ignoresSafeArea())
@@ -48,6 +52,11 @@ struct NightView: View {
             hideTask?.cancel()
         }
         .task(id: night.id) { await pollForMorning() }
+        .task {
+            for await _ in NotificationCenter.default.notifications(named: .NSProcessInfoPowerStateDidChange) {
+                lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+            }
+        }
         .task(id: night.id) { await refreshAtWake() }
         // Usage written by a detector (another process, or the debug menu) should reach the
         // lamp and the Live Activity right away, not at the next poll.
@@ -85,6 +94,9 @@ struct NightView: View {
     /// on the nightstand. Once the controls have gone, a black veil settles over everything, so the
     /// room stays dark and the lamp is still the brightest thing in it. A tap lifts it with the
     /// controls. Taps pass through it.
+    /// Nobody is looking: the veil is down, or the phone is saving power.
+    private var quiet: Bool { !(controlsVisible || voiceOver) || lowPower }
+
     private var veil: some View {
         let lifted = controlsVisible || voiceOver
         return Color.black
@@ -229,13 +241,15 @@ enum NightViewCopy {
         }
     }
 
-    static func sceneDescription(night: ActiveNight, lamp: LampLevel) -> String {
+    static func sceneDescription(night: ActiveNight, lamp: LampLevel, arrival: Date?, now: Date) -> String {
         let light: String = switch lamp {
         case .steady: "The lamp is burning"
         case .flicker: "The lamp flickers"
         case .dim: "The lamp burns low"
         case .dark: "The lamp is resting"
         }
-        return "\(light). The \(night.shipName) is on her way."
+        guard let arrival else { return "\(light). The \(night.shipName) is on her way." }
+        if now >= arrival { return "\(light). The \(night.shipName) has reached port." }
+        return "\(light). The \(night.shipName) is on her way, due by \(arrival.formatted(date: .omitted, time: .shortened))."
     }
 }

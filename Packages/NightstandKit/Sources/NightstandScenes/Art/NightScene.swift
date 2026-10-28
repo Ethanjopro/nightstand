@@ -35,6 +35,7 @@ struct NightCanvas: View {
     let configuration: NightSceneConfiguration
     let size: CGSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sceneMotion) private var motion
 
     private var camera: SceneCamera { .night(size) }
     private let palette = ScenePalette.night
@@ -53,7 +54,7 @@ struct NightCanvas: View {
                 SkyLayer(palette: palette, camera: cam)
                 dawnGlow(cam)
                 if moves {
-                    TimelineView(.animation(minimumInterval: 1 / 15)) { ctx in
+                    TimelineView(.animation(minimumInterval: motion.interval(1 / 15, quiet: 1 / 2))) { ctx in
                         StarsLayer(color: palette.stars!, camera: cam, avoid: [type.bounds],
                                    twinkle: ctx.date.timeIntervalSinceReferenceDate / 9, maxCount: cam.isWide ? 26 : 14)
                     }
@@ -61,7 +62,7 @@ struct NightCanvas: View {
                     StarsLayer(color: palette.stars!, camera: cam, avoid: [type.bounds], maxCount: cam.isWide ? 26 : 14)
                 }
                 if moves {
-                    TimelineView(.animation(minimumInterval: 1 / 20)) { ctx in
+                    TimelineView(.animation(minimumInterval: motion.interval(1 / 20, quiet: 1 / 4))) { ctx in
                         SeaLayer(palette: palette, camera: cam, drift: Self.drift(ctx.date))
                     }
                 } else {
@@ -70,7 +71,7 @@ struct NightCanvas: View {
                 PaintingView(Self.far(waiting: waiting), palette: palette, camera: cam)
                 PaintingView(world.cove, palette: palette, camera: cam)
                 if moves {
-                    TimelineView(.animation(minimumInterval: 1 / 20)) { ctx in
+                    TimelineView(.animation(minimumInterval: motion.interval(1 / 20, quiet: 1 / 6))) { ctx in
                         LampLight(lamp: lamp, palette: palette, camera: cam,
                                   sweep: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 18) / 18)
                     }
@@ -168,7 +169,7 @@ struct NightCanvas: View {
                 ShipOnVoyage(progress: configuration.shipProgress(), startX: startX, camera: cam, palette: palette)
             case .animated:
                 if moves {
-                    TimelineView(.animation(minimumInterval: 1 / 10)) { ctx in
+                    TimelineView(.animation(minimumInterval: motion.interval(1 / 10, quiet: 1 / 2))) { ctx in
                         ShipOnVoyage(progress: configuration.shipProgress(now: ctx.date), startX: startX, camera: cam, palette: palette,
                                      bob: sin(ctx.date.timeIntervalSinceReferenceDate * 1.3) * 0.5)
                     }

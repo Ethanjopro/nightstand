@@ -56,7 +56,7 @@ struct NightActivityLockScreenView: View {
             .background(Color.black)
             // One calm sentence instead of a swarm of timer fragments.
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("Nightstand. The lamp is lit. \(attributes.shipName) is sailing for port.")
+            .accessibilityLabel(NightActivitySpeech.summary(attributes: attributes, state: state))
     }
 
     @ViewBuilder private var painting: some View {
@@ -221,5 +221,19 @@ struct NightActivityExpandedView: View {
             NightActivityExpandedBottomView(attributes: attributes, state: state)
         }
         .padding(.horizontal, 4)
+    }
+}
+
+/// What VoiceOver reads for the night. A Live Activity's label is archived as a plain string and
+/// can't change on its own at the arrival time, so it is worded to stay true before and after it.
+enum NightActivitySpeech {
+    static func summary(attributes: NightActivityAttributes, state: NightActivityAttributes.ContentState) -> String {
+        let lamp: String = switch state.lamp {
+        case .steady, .flicker: "The lamp is lit"
+        case .dim: "The lamp burns low"
+        case .dark: "The lamp is resting"
+        }
+        let due = state.voyageEnd.formatted(date: .omitted, time: .shortened)
+        return "Nightstand. \(lamp) for the \(attributes.shipName), due in port by \(due)."
     }
 }
