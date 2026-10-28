@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Nightstand's privacy manifest. Nothing leaves the iPhone: no networking, no tracking, no
+  third-party code. Screen Time minutes and CoreMotion stillness are read and kept on device, so
+  no data type counts as "collected". No required-reason APIs are used directly (no UserDefaults,
+  file timestamps, uptime or disk-space calls); add an entry here if that changes.
+-->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array/>
+</dict>
+</plist>
