@@ -1,0 +1,57 @@
+name: CI
+
+# macOS minutes count 10x on a private repo, so pushes run only the fast package tests.
+# The full check (both schemes + hosted app tests) runs on pull requests and on demand:
+#   gh workflow run ci.yml
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  package-tests:
+    name: Package tests (Core + Scenes)
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: xcodebuild -version && swift --version
+      - name: swift test
+        working-directory: Packages/NightstandKit
+        run: swift test
+
+  full:
+    name: Both schemes + app tests
+    if: github.event_name != 'push'
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pick and boot an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          runtimes = sorted((r for r in devices if "iOS" in r), reverse=True)
+          print(next(d["udid"] for r in runtimes for d in devices[r] if d["name"].startswith("iPhone")))')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Test (Nightstand scheme)
+        run: >
+          xcodebuild -project Nightstand.xcodeproj -scheme Nightstand
+          -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}"
+          -derivedDataPath build/DD test
+      - name: Build (Nightstand Device scheme)
+        run: >
+          xcodebuild -project Nightstand.xcodeproj -scheme "Nightstand Device"
+          -destination 'generic/platform=iOS Simulator'
+          -derivedDataPath build/DD build
