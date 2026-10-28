@@ -62,6 +62,17 @@
                ReferencedContainer = "container:Packages/NightstandKit">
             </BuildableReference>
          </TestableReference>
+         <TestableReference
+            skipped = "NO"
+            parallelizable = "NO">
+            <BuildableReference
+               BuildableIdentifier = "primary"
+               BlueprintIdentifier = "2030251DD10976051036A606"
+               BuildableName = "NightstandTests.xctest"
+               BlueprintName = "NightstandTests"
+               ReferencedContainer = "container:Nightstand.xcodeproj">
+            </BuildableReference>
+         </TestableReference>
       </Testables>
       <CommandLineArguments>
       </CommandLineArguments>

@@ -11,6 +11,8 @@ protocol LiveActivityControlling: AnyObject {
     /// Ends the activity for `nightID` (every activity when nil), leaving the arrived scene briefly
     /// on the Lock Screen when there is final content.
     func end(nightID: UUID?, final content: NightActivityAttributes.ContentState?) async
+    /// Ends, immediately, every activity that isn't `nightID`'s.
+    func endAll(except nightID: UUID?) async
 }
 
 /// Why a night's Live Activity couldn't start. `AppModel` turns any error from `start` into its
@@ -69,6 +71,12 @@ final class LiveActivityController: LiveActivityControlling {
             await activity.end(content.map { ActivityContent(state: $0, staleDate: nil) }, dismissalPolicy: policy)
         }
     }
+
+    func endAll(except nightID: UUID?) async {
+        for activity in Activity<NightActivityAttributes>.activities where activity.attributes.nightID != nightID {
+            await activity.end(nil, dismissalPolicy: .immediate)
+        }
+    }
 }
 
 // MARK: - Housekeeping
@@ -82,9 +90,6 @@ extension AppModel {
     /// That is fine: the ended activity stays on the Lock Screen for up to 4 more hours with its
     /// timers still running (platform-facts Q4), and everything in it is date-driven.
     func endOrphanedActivities() async {
-        let current = state.activeNight?.id
-        for activity in Activity<NightActivityAttributes>.activities where activity.attributes.nightID != current {
-            await activity.end(nil, dismissalPolicy: .immediate)
-        }
+        await liveActivity.endAll(except: state.activeNight?.id)
     }
 }

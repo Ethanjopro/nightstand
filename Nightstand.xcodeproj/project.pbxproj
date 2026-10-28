@@ -24,6 +24,13 @@
 			remoteGlobalIDString = D72078A99815C0DD58DF68AB;
 			remoteInfo = NightstandWidgets;
 		};
+		2100A684E6CFBEAE39E2A6D2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = C3CC7C4C3D0DD0E864E8C8E7 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C742F7CBA03C33693EA0E619;
+			remoteInfo = Nightstand;
+		};
 		F640EA13E49E4108CD98E69A /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = C3CC7C4C3D0DD0E864E8C8E7 /* Project object */;
@@ -49,6 +56,7 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		2D369BBE303F1ADA9CE0932A /* NightstandTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = NightstandTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		56F696D206EE2493CCD49999 /* NightstandKit */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NightstandKit; path = Packages/NightstandKit; sourceTree = SOURCE_ROOT; };
 		657A9251EE82DC460C77C9BD /* Nightstand.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Nightstand.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		77FA96A048B1F1570335B107 /* NightstandMonitor.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = NightstandMonitor.appex; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -63,6 +71,15 @@
 			explicitFolders = (
 			);
 			path = Widgets;
+			sourceTree = "<group>";
+		};
+		4AD16F9853552E2F1B5EB272 /* AppTests */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			explicitFileTypes = {
+			};
+			explicitFolders = (
+			);
+			path = AppTests;
 			sourceTree = "<group>";
 		};
 		79D71A98C59CC55A0B3F8039 /* App */ = {
@@ -129,6 +146,7 @@
 			children = (
 				657A9251EE82DC460C77C9BD /* Nightstand.app */,
 				77FA96A048B1F1570335B107 /* NightstandMonitor.appex */,
+				2D369BBE303F1ADA9CE0932A /* NightstandTests.xctest */,
 				D919D95A842A093BBC3BFFBC /* NightstandWidgets.appex */,
 			);
 			name = Products;
@@ -138,6 +156,7 @@
 			isa = PBXGroup;
 			children = (
 				79D71A98C59CC55A0B3F8039 /* App */,
+				4AD16F9853552E2F1B5EB272 /* AppTests */,
 				DE527462DF23E54B519D2AFB /* Monitor */,
 				FA44E6D3F73EB171E5E86753 /* Packages */,
 				908E95C9358A2CFFE899194D /* Shared */,
@@ -157,6 +176,28 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		2030251DD10976051036A606 /* NightstandTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8DFD06EC54F787D9CE012191 /* Build configuration list for PBXNativeTarget "NightstandTests" */;
+			buildPhases = (
+				DC8F82D77BA971CFB0A749FB /* Sources */,
+				BCCD5801EC4001CC6262E21F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				C43D8C76F12282C2D1A32D8D /* PBXTargetDependency */,
+			);
+			fileSystemSynchronizedGroups = (
+				4AD16F9853552E2F1B5EB272 /* AppTests */,
+			);
+			name = NightstandTests;
+			packageProductDependencies = (
+			);
+			productName = NightstandTests;
+			productReference = 2D369BBE303F1ADA9CE0932A /* NightstandTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 		C22BE7DD28E232A24B301280 /* NightstandMonitor */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 5DCAA854575D4E1F3134ED8C /* Build configuration list for PBXNativeTarget "NightstandMonitor" */;
@@ -242,6 +283,9 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					2030251DD10976051036A606 = {
+						ProvisioningStyle = Automatic;
+					};
 					C22BE7DD28E232A24B301280 = {
 						ProvisioningStyle = Automatic;
 					};
@@ -273,6 +317,7 @@
 				C742F7CBA03C33693EA0E619 /* Nightstand */,
 				D72078A99815C0DD58DF68AB /* NightstandWidgets */,
 				C22BE7DD28E232A24B301280 /* NightstandMonitor */,
+				2030251DD10976051036A606 /* NightstandTests */,
 			);
 		};
 /* End PBXProject section */
@@ -293,6 +338,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		6DB597251C043B8BDC2FAA65 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		BCCD5801EC4001CC6262E21F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -323,9 +375,21 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		DC8F82D77BA971CFB0A749FB /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
+		C43D8C76F12282C2D1A32D8D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C742F7CBA03C33693EA0E619 /* Nightstand */;
+			targetProxy = 2100A684E6CFBEAE39E2A6D2 /* PBXContainerItemProxy */;
+		};
 		D742D997C3A10265BDA33B0D /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = C22BE7DD28E232A24B301280 /* NightstandMonitor */;
@@ -386,6 +450,23 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = "Device Release";
+		};
+		3CE2EE37C9E46C38A44243AA /* Device Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Nightstand.app/Nightstand";
 			};
 			name = "Device Release";
 		};
@@ -480,6 +561,23 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.monitor;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		5BE19ABAF33C7FCD98CE401D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Nightstand.app/Nightstand";
 			};
 			name = Release;
 		};
@@ -664,6 +762,23 @@
 			};
 			name = Release;
 		};
+		BED5ADE64926B595D46E25C9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Nightstand.app/Nightstand";
+			};
+			name = Debug;
+		};
 		C04D5AC26053C29ED5025554 /* Device */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -697,6 +812,23 @@
 				TARGETED_DEVICE_FAMILY = 1;
 			};
 			name = Debug;
+		};
+		CB2B46290FF537BEB6FC7F6E /* Device */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.ethanjones.nightstand.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = 1;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Nightstand.app/Nightstand";
+			};
+			name = Device;
 		};
 		EEE184263468E1AE43A789C0 /* Debug */ = {
 			isa = XCBuildConfiguration;
@@ -830,6 +962,17 @@
 				C04D5AC26053C29ED5025554 /* Device */,
 				670C566F619584556365E468 /* Device Release */,
 				5BB1A00ABBA65CDAC58B0FD9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		8DFD06EC54F787D9CE012191 /* Build configuration list for PBXNativeTarget "NightstandTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BED5ADE64926B595D46E25C9 /* Debug */,
+				CB2B46290FF537BEB6FC7F6E /* Device */,
+				3CE2EE37C9E46C38A44243AA /* Device Release */,
+				5BE19ABAF33C7FCD98CE401D /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

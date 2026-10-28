@@ -135,6 +135,19 @@ targets:
           CODE_SIGN_ENTITLEMENTS: Config/Monitor-Device.entitlements
         Device Release:
           CODE_SIGN_ENTITLEMENTS: Config/Monitor-Device.entitlements
+  NightstandTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: AppTests
+        type: syncedFolder
+    dependencies:
+      - target: Nightstand
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ethanjones.nightstand.tests
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: "1"
 schemes:
   Nightstand:
     build:
@@ -148,6 +161,7 @@ schemes:
       targets:
         - package: NightstandKit/NightstandCoreTests
         - package: NightstandKit/NightstandScenesTests
+        - NightstandTests
     profile:
       config: Release
     analyze:
@@ -165,6 +179,7 @@ schemes:
       targets:
         - package: NightstandKit/NightstandCoreTests
         - package: NightstandKit/NightstandScenesTests
+        - NightstandTests
     profile:
       config: Device Release
     archive:

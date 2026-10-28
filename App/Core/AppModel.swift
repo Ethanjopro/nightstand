@@ -34,6 +34,9 @@ final class AppModel {
     let stillness: StillnessProviding
     private(set) var detector: PhoneUseDetector
     private let calendar: Calendar
+    private let clock: any GameClock
+    private let makeDetector: (Preferences, SharedStore, SimulatedDetector) -> PhoneUseDetector
+    private let widgetReloader: () -> Void
     private var storeObserver: DarwinObserver?
     /// The refresh in flight. Launch, scene activation, timers, deep links and intents can all ask
     /// at once; they share one pass so a night is never resolved twice.
@@ -41,18 +44,25 @@ final class AppModel {
     /// Nights being resolved right now (refresh, end early and jump to morning can overlap).
     private var resolving: Set<UUID> = []
 
+    /// Every dependency defaults to the real thing; tests inject fakes (AppTests/).
     init(store: SharedStore = .shared,
          liveActivity: LiveActivityControlling? = nil,
          stillness: StillnessProviding? = nil,
-         calendar: Calendar = .current) {
+         calendar: Calendar = .current,
+         clock: any GameClock = SystemClock(),
+         makeDetector: ((Preferences, SharedStore, SimulatedDetector) -> PhoneUseDetector)? = nil,
+         widgetReloader: (() -> Void)? = nil) {
         self.store = store
         self.calendar = calendar
+        self.clock = clock
+        self.makeDetector = makeDetector ?? { DetectorFactory.make(preferences: $0, store: $1, simulated: $2) }
+        self.widgetReloader = widgetReloader ?? { WidgetCenter.shared.reloadAllTimelines() }
         self.state = store.load()
         self.simulated = SimulatedDetector(store: store)
         self.liveActivity = liveActivity ?? LiveActivityController()
         self.stillness = stillness ?? MotionStillness()
         self.detector = simulated
-        self.detector = DetectorFactory.make(preferences: state.preferences, store: store, simulated: simulated)
+        self.detector = self.makeDetector(state.preferences, store, simulated)
         self.ledger = state.activeNight.map { store.ledger(for: $0.id) }
         storeObserver = DarwinObserver(name: SharedStore.didChangeNotification) { [weak self] in
             Task { @MainActor in self?.storeDidChange() }
@@ -60,7 +70,7 @@ final class AppModel {
         LampServiceRegistry.current = self
     }
 
-    var engine: NightEngine { NightEngine(calendar: calendar, clock: SystemClock()) }
+    var engine: NightEngine { NightEngine(calendar: calendar, clock: clock) }
 
     // MARK: Derived
 
@@ -77,7 +87,7 @@ final class AppModel {
 
     /// The streak as it should be shown right now (already 0 if a night was skipped).
     var displayedStreak: Int {
-        Progression.displayedStreak(state.progress, schedule: state.schedule, now: Date(), calendar: calendar)
+        Progression.displayedStreak(state.progress, schedule: state.schedule, now: clock.now, calendar: calendar)
     }
 
     /// The lamp as it looks right now.
@@ -150,7 +160,7 @@ final class AppModel {
         reload()
         // Choose afresh every night: Screen Time may have become ready (or stopped being ready)
         // since launch, and the app often lives for days. A failure falls back for tonight only.
-        detector = DetectorFactory.make(preferences: state.preferences, store: store, simulated: simulated)
+        detector = makeDetector(state.preferences, store, simulated)
         do {
             try await detector.startMonitoring(night)
         } catch {
@@ -169,7 +179,7 @@ final class AppModel {
     /// The player puts the lamp out before wake-up.
     func endNight() async {
         guard let night = state.activeNight else { return }
-        await resolve(night: night, endedAt: Date())
+        await resolve(night: night, endedAt: clock.now)
     }
 
     /// Debug: resolve the night as if wake-up had come.
@@ -181,7 +191,7 @@ final class AppModel {
     /// Debug: inject phone use at the threshold for `level`.
     func simulate(_ level: LampLevel) async {
         guard let night = state.activeNight else { return }
-        simulated.trigger(level, on: night, at: Date())
+        simulated.trigger(level, on: night, at: clock.now)
         reload()
         await syncLiveActivity()
         reloadWidgets()
@@ -199,7 +209,7 @@ final class AppModel {
 
     func updatePreferences(_ body: (inout Preferences) -> Void) {
         state = store.update { body(&$0.preferences) }
-        detector = DetectorFactory.make(preferences: state.preferences, store: store, simulated: simulated)
+        detector = makeDetector(state.preferences, store, simulated)
     }
 
     func completeOnboarding(schedule: SleepSchedule) {
@@ -216,7 +226,7 @@ final class AppModel {
         await liveActivity.end(nightID: nil, final: nil)
         store.reset()
         reload()
-        detector = DetectorFactory.make(preferences: state.preferences, store: store, simulated: simulated)
+        detector = makeDetector(state.preferences, store, simulated)
         reloadWidgets()
     }
 
@@ -258,7 +268,7 @@ final class AppModel {
         NightActivityAttributes.ContentState(
             lamp: engine.lampLevel(for: night, ledger: ledger),
             voyageEnd: engine.voyageArrival(for: night, ledger: ledger),
-            darkUntil: ledger?.darkUntil(at: Date())
+            darkUntil: ledger?.darkUntil(at: clock.now)
         )
     }
 
@@ -268,7 +278,7 @@ final class AppModel {
     }
 
     func reloadWidgets() {
-        WidgetCenter.shared.reloadAllTimelines()
+        widgetReloader()
     }
 }
 
