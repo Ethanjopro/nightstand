@@ -67,3 +67,65 @@ public struct GameState: Codable, Hashable, Sendable {
     public var worldSnapshot: WorldSnapshot { world.snapshot(of: progress) }
     public var lastResult: NightResult? { recentNights.first }
 }
+
+// MARK: - Tolerant decoding
+//
+// The save file outlives any one build of the app. Decoding never throws away the player's world
+// because of a field this build doesn't know, a field an older build didn't write, or one bad
+// entry: everything except `progress` falls back to a sensible default. If `progress` itself can't
+// be read, decoding throws so `SharedStore` backs the file up instead of overwriting it.
+// Every new persisted field needs a default here (and a case in SaveFormatTests).
+
+extension Preferences {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let defaults = Preferences()
+        self.init(
+            soundEnabled: (try? c.decodeIfPresent(Bool.self, forKey: .soundEnabled)) ?? defaults.soundEnabled,
+            hapticsEnabled: (try? c.decodeIfPresent(Bool.self, forKey: .hapticsEnabled)) ?? defaults.hapticsEnabled,
+            detectorMode: (try? c.decodeIfPresent(DetectorMode.self, forKey: .detectorMode)) ?? defaults.detectorMode,
+            screenTimeConfigured: (try? c.decodeIfPresent(Bool.self, forKey: .screenTimeConfigured)) ?? defaults.screenTimeConfigured,
+            showsDebugMenu: (try? c.decodeIfPresent(Bool.self, forKey: .showsDebugMenu)) ?? defaults.showsDebugMenu
+        )
+    }
+}
+
+extension GameState {
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(
+            version: (try? c.decodeIfPresent(Int.self, forKey: .version)) ?? GameState.currentVersion,
+            schedule: (try? c.decodeIfPresent(SleepSchedule.self, forKey: .schedule)) ?? SleepSchedule(),
+            hasOnboarded: (try? c.decodeIfPresent(Bool.self, forKey: .hasOnboarded)) ?? false,
+            worldID: (try? c.decodeIfPresent(String.self, forKey: .worldID)) ?? LighthouseWorld.worldID,
+            // The one field that must not silently reset.
+            progress: try c.decodeIfPresent(WorldProgress.self, forKey: .progress) ?? WorldProgress(),
+            activeNight: try? c.decodeIfPresent(ActiveNight.self, forKey: .activeNight),
+            unseenMorning: try? c.decodeIfPresent(NightResult.self, forKey: .unseenMorning),
+            recentNights: (try? c.decodeIfPresent(LossyArray<NightResult>.self, forKey: .recentNights))?.elements ?? [],
+            preferences: (try? c.decodeIfPresent(Preferences.self, forKey: .preferences)) ?? Preferences()
+        )
+    }
+}
+
+/// Decodes the elements it can and skips the rest.
+struct LossyArray<Element: Decodable>: Decodable {
+    var elements: [Element]
+
+    init(from decoder: Decoder) throws {
+        var container = try decoder.unkeyedContainer()
+        var elements: [Element] = []
+        while !container.isAtEnd {
+            if let element = try? container.decode(Element.self) {
+                elements.append(element)
+            } else if (try? container.decode(Skip.self)) == nil {
+                break   // couldn't even step past it; keep what we have
+            }
+        }
+        self.elements = elements
+    }
+
+    private struct Skip: Decodable {
+        init(from decoder: Decoder) throws {}
+    }
+}

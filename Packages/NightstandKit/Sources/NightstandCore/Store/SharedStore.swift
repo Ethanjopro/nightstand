@@ -42,9 +42,9 @@ public final class SharedStore: @unchecked Sendable {
         read(GameState.self, at: stateURL) ?? .initial
     }
 
+    /// Replaces the saved state. Goes through `transact`, so an unreadable file is backed up first.
     public func save(_ state: GameState) {
-        write(state, to: stateURL)
-        notify()
+        _ = try? transact { $0 = state }
     }
 
     /// Coordinated read-modify-write of the game state. Returns the state as saved.
@@ -58,7 +58,7 @@ public final class SharedStore: @unchecked Sendable {
     public func transact<T>(_ body: (inout GameState) throws -> T) throws -> T {
         var outcome: Result<T, Error>?
         coordinate(writingAt: stateURL) { url in
-            var state = self.read(GameState.self, at: url, coordinated: false) ?? .initial
+            var state = self.readStateForWriting(at: url)
             outcome = Result { try body(&state) }
             if case .success = outcome { self.write(state, to: url, coordinated: false) }
         }
@@ -66,6 +66,25 @@ public final class SharedStore: @unchecked Sendable {
         if case .success = outcome { notify() }
         return try outcome.get()
     }
+
+    /// The state to modify. A file that exists but can't be read is copied aside before the
+    /// caller's write replaces it, so a player's world is never silently overwritten.
+    private func readStateForWriting(at url: URL) -> GameState {
+        guard let data = try? Data(contentsOf: url), !data.isEmpty else { return .initial }
+        if let state = try? decoder.decode(GameState.self, from: data) { return state }
+        let stamp = Self.backupStamp.string(from: Date())
+        let backup = directory.appendingPathComponent("state.unreadable-\(stamp)-\(UUID().uuidString.prefix(4)).json")
+        try? data.write(to: backup, options: .atomic)
+        MonitorLog.append("store", "state.json was unreadable; kept a copy as \(backup.lastPathComponent)", store: self)
+        return .initial
+    }
+
+    private static let backupStamp: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyyMMdd-HHmmss"
+        return f
+    }()
 
     // MARK: Usage ledger
 

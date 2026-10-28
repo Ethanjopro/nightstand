@@ -160,3 +160,18 @@ public struct WorldProgress: Codable, Hashable, Sendable {
     /// Index of the next ship to sail (for naming).
     public var nextShipIndex: Int { shipsDocked + shipsWaiting }
 }
+
+extension WorldProgress {
+    /// Tolerant of age, strict about damage: a counter an older file didn't write reads as 0, but a
+    /// counter that is present and unreadable throws, so the file is backed up rather than reset.
+    /// The best streak is never below the current one (synthesized decoding would skip the
+    /// memberwise init's normalization). See GameState.swift.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        func count(_ key: CodingKeys) throws -> Int { max(0, try c.decodeIfPresent(Int.self, forKey: key) ?? 0) }
+        self.init(shipsDocked: try count(.shipsDocked), shipsWaiting: try count(.shipsWaiting),
+                  currentStreak: try count(.currentStreak), bestStreak: try count(.bestStreak),
+                  nightsKept: try count(.nightsKept), perfectNights: try count(.perfectNights),
+                  lastNight: try? c.decodeIfPresent(NightKey.self, forKey: .lastNight))
+    }
+}
