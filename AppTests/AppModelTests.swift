@@ -23,13 +23,30 @@ final class FakeLiveActivity: LiveActivityControlling {
     var ended: [(nightID: UUID?, final: NightActivityAttributes.ContentState?)] = []
     var endedAllExcept: [UUID?] = []
 
-    var isRunning: Bool { !started.isEmpty }
+    /// Nights whose activity is up. `start` adds; `end`/`endAll` remove; tests remove one to play
+    /// iOS ending it at the 8-hour cap.
+    var showing: Set<UUID> = []
+    var enabled = true
+
+    var isRunning: Bool { !showing.isEmpty }
     func start(night: ActiveNight, world: WorldSnapshot, content: NightActivityAttributes.ContentState) async throws {
+        guard enabled else { throw LiveActivityError.disabled }
         started.append(night.id)
+        showing = [night.id]
     }
     func update(_ content: NightActivityAttributes.ContentState) async { updates += 1 }
-    func end(nightID: UUID?, final content: NightActivityAttributes.ContentState?) async { ended.append((nightID, content)) }
-    func endAll(except nightID: UUID?) async { endedAllExcept.append(nightID) }
+    func end(nightID: UUID?, final content: NightActivityAttributes.ContentState?) async {
+        ended.append((nightID, content))
+        if let nightID { showing.remove(nightID) } else { showing.removeAll() }
+    }
+    func endAll(except nightID: UUID?) async {
+        endedAllExcept.append(nightID)
+        showing = showing.filter { $0 == nightID }
+    }
+    func isShowing(nightID: UUID) -> Bool { showing.contains(nightID) }
+    var areActivitiesEnabled: Bool { enabled }
+    func enablementUpdates() -> AsyncStream<Bool> { AsyncStream { $0.finish() } }
+    func diagnostics() -> String { "fake: \(showing.count) showing" }
 }
 
 /// Stillness that takes a moment, the way CoreMotion does: the suspension is what let two
@@ -224,5 +241,50 @@ struct AppModelTests {
         let night = try await h.lightNight()
         await h.model.refresh()
         #expect(h.live.endedAllExcept.last == night.id)
+    }
+}
+
+@Suite("StandBy keeps the lamp", .serialized)
+@MainActor
+struct LiveActivityRestartTests {
+    init() { NightLogRecorder.sink = nil }
+
+    @Test func aMissingActivityComesBackWhenTheAppRunsAtNight() async throws {
+        let h = Harness()
+        let night = try await h.lightNight()
+        #expect(h.live.started == [night.id])
+        h.live.showing.remove(night.id)            // iOS ended it at 8 hours
+        h.clock.now = night.window.start.addingTimeInterval(60)
+        await h.model.refresh()
+        #expect(h.live.started == [night.id, night.id])
+        #expect(h.live.isShowing(nightID: night.id))
+    }
+
+    @Test func aShowingActivityIsLeftAlone() async throws {
+        let h = Harness()
+        let night = try await h.lightNight()
+        await h.model.refresh()
+        await h.model.refresh()
+        #expect(h.live.started == [night.id])
+    }
+
+    @Test func noRestartRightBeforeWakeUp() async throws {
+        let h = Harness()
+        let night = try await h.lightNight()
+        h.live.showing.remove(night.id)
+        h.clock.now = night.window.end.addingTimeInterval(-1)   // within the (scaled) margin
+        await h.model.refresh()
+        #expect(h.live.started == [night.id])
+    }
+
+    @Test func aFailedStartIsRetriedLater() async throws {
+        let h = Harness()
+        h.live.enabled = false
+        let night = try await h.lightNight()
+        #expect(h.live.started.isEmpty)
+        #expect(h.model.notice != nil)
+        h.live.enabled = true
+        await h.model.refresh()
+        #expect(h.live.started == [night.id])
     }
 }

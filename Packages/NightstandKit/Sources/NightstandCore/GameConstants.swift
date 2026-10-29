@@ -51,6 +51,9 @@ public enum GameConstants {
     public static let liveActivityLifetime: TimeInterval = 8 * 3600
     /// After iOS ends it, the activity can stay on the Lock Screen up to four more hours.
     public static let liveActivityLinger: TimeInterval = 4 * 3600
+    /// The app brings a missing Live Activity back when it runs during the night, unless wake-up is
+    /// this close.
+    public static let liveActivityRestartMargin: TimeInterval = 5 * 60
 
     // MARK: Debug
 

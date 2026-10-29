@@ -171,6 +171,26 @@ public struct NightEngine: Sendable {
         ledger?.level(at: now) ?? .steady
     }
 
+    // MARK: StandBy
+
+    /// When StandBy would stop showing the night if the lamp were lit at `litAt`: iOS ends a Live
+    /// Activity after `GameConstants.liveActivityLifetime`. nil when that comes at or after wake-up
+    /// (less the wake grace), i.e. the whole night is covered.
+    public static func standByCutoff(litAt: Date, window: NightWindow, timeScale: Double = 1) -> Date? {
+        let cutoff = litAt.addingTimeInterval(GameConstants.liveActivityLifetime)
+        let needed = window.end.addingTimeInterval(-GameConstants.wakeGrace / max(timeScale, 1))
+        return cutoff < needed ? cutoff : nil
+    }
+
+    public func standByCutoff(for night: ActiveNight) -> Date? {
+        Self.standByCutoff(litAt: night.litAt, window: night.window, timeScale: night.timeScale)
+    }
+
+    /// The earliest lighting that StandBy can show all the way to wake-up.
+    public static func earliestAllNightLighting(for window: NightWindow) -> Date {
+        window.end.addingTimeInterval(-GameConstants.liveActivityLifetime - GameConstants.wakeGrace)
+    }
+
     /// When tonight's ship will reach port given the worst lamp so far.
     public func voyageArrival(for night: ActiveNight, ledger: UsageLedger?) -> Date {
         Voyage.arrival(window: night.window, lamp: ledger?.peakLevel ?? .steady, timeScale: night.timeScale)

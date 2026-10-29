@@ -220,3 +220,27 @@ struct ReviewFixTests {
         #expect(Voyage.arrival(window: oct21, outcome: .waitedOffshore) > Voyage.arrival(window: oct21, outcome: .lateArrival))
     }
 }
+
+@Suite("StandBy coverage")
+struct StandByCoverageTests {
+    @Test func lightingAtBedtimeCoversAnEightHourNight() {
+        #expect(NightEngine.standByCutoff(litAt: oct21.start, window: oct21) == nil)
+    }
+
+    @Test func lightingEarlyRunsOutBeforeWake() {
+        let early = oct21.start.addingTimeInterval(-2 * 3600)
+        #expect(NightEngine.standByCutoff(litAt: early, window: oct21) == early.addingTimeInterval(GameConstants.liveActivityLifetime))
+    }
+
+    @Test func earliestAllNightLightingIsTheBoundary() {
+        let boundary = NightEngine.earliestAllNightLighting(for: oct21)
+        #expect(NightEngine.standByCutoff(litAt: boundary, window: oct21) == nil)
+        #expect(NightEngine.standByCutoff(litAt: boundary.addingTimeInterval(-60), window: oct21) != nil)
+    }
+
+    @Test func aLongWindowCannotBeCoveredByOneActivity() {
+        let long = SleepSchedule(bedtime: ClockTime(hour: 21, minute: 0), wake: ClockTime(hour: 8, minute: 0))
+        let w = long.window(forEvening: date(2026, 10, 21, 12), calendar: cal)
+        #expect(NightEngine.standByCutoff(litAt: w.start, window: w) != nil)
+    }
+}

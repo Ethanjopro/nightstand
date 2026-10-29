@@ -27,6 +27,8 @@ final class AppModel {
     private(set) var ledger: UsageLedger?
     /// The most recent user-facing problem (e.g. Live Activities turned off).
     var notice: String?
+    /// Whether iOS lets Nightstand show Live Activities (and so the lamp in StandBy).
+    private(set) var liveActivitiesEnabled = true
 
     let store: SharedStore
     let simulated: SimulatedDetector
@@ -66,6 +68,11 @@ final class AppModel {
         self.ledger = state.activeNight.map { store.ledger(for: $0.id) }
         storeObserver = DarwinObserver(name: SharedStore.didChangeNotification) { [weak self] in
             Task { @MainActor in self?.storeDidChange() }
+        }
+        liveActivitiesEnabled = self.liveActivity.areActivitiesEnabled
+        let updates = self.liveActivity.enablementUpdates()
+        Task { [weak self] in
+            for await enabled in updates { self?.liveActivitiesEnabled = enabled }
         }
         LampServiceRegistry.current = self
     }
@@ -140,13 +147,29 @@ final class AppModel {
 
     private func performRefresh() async {
         reload()
+        liveActivitiesEnabled = liveActivity.areActivitiesEnabled
         await endOrphanedActivities()
         guard let night = state.activeNight else { return }
         if engine.isDue(state) {
             await resolve(night: night, endedAt: nil)
         } else {
+            await keepLiveActivityShowing(night)
             // The lamp may have changed while we weren't running (monitor extension wrote usage).
             await syncLiveActivity()
+        }
+    }
+
+    /// StandBy only shows the lamp while tonight's Live Activity is up. If iOS ended it (its
+    /// 8-hour cap), it was swiped away, or it never started, bring it back whenever the app runs
+    /// during the night — unless wake-up is moments away. The new one gets a fresh 8 hours.
+    private func keepLiveActivityShowing(_ night: ActiveNight) async {
+        guard !liveActivity.isShowing(nightID: night.id) else { return }
+        let lastUseful = night.window.end.addingTimeInterval(-GameConstants.liveActivityRestartMargin / night.timeScale)
+        guard clock.now < lastUseful else { return }
+        do {
+            try await liveActivity.start(night: night, world: world, content: content(for: night))
+        } catch {
+            if notice == nil { notice = "Turn on Live Activities for Nightstand to see the lamp in StandBy." }
         }
     }
 
