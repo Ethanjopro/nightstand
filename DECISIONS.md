@@ -22,7 +22,7 @@ Activity is driven by system-rendered timer views. A simulator spike (Lock Scree
 |---|---|
 | `Text(.currentDate, format: .dateTime.hour().minute())` | ✅ live clock |
 | `ProgressView(timerInterval:)` used as a **mask** | ✅ keeps animating |
-| …masked 3× | ✅ the ~25%-opaque track "ghost" drops to ~1.5% |
+| …masked 3× (now 5×, see D-24) | ✅ the ~25%-opaque track "ghost" drops to ~1.5% (5×: ~0.1%) |
 | reveal mask + lagged `destinationOut` cover in a `compositingGroup` | ✅ a single object glides across with **zero updates** |
 | custom `DiscreteFormatStyle` / custom `ProgressViewStyle` | ❌ renderer can't decode app types, blanks the view |
 | `staleDate` → `isStale` re-render | ❌ didn't re-render on its own; never rely on it |
@@ -220,3 +220,24 @@ Seven additions that protect or check what exists, without changing how the game
 - **Privacy manifests.** Every bundle has one: no tracking, nothing collected.
 - **CLAUDE.md and CI.** CI runs package tests on every push, and the full build plus app tests on
   pull requests and on demand. That keeps macOS minutes low on a private repo.
+
+### D-24 · StandBy readiness before the first iPhone
+StandBy is the main feature, so before the first device test:
+- **The lamp comes back.** When the app runs during a lit night and tonight's Live Activity isn't up,
+  it starts a new one with a fresh 8 hours. That covers iOS ending it at its cap, a swipe-away, or a
+  failed start. `relevanceScore` is 100, so StandBy prefers it over other activities.
+- **8 hours is explained, not enforced.** `NightEngine.standByCutoff` drives one calm line on Home
+  when lighting now would outlast StandBy, and a faint notice after an early lighting. The lighting
+  rules are unchanged.
+- **StandBy is explained.** It shows a small lamp first, and one tap fills the screen. This now
+  appears in onboarding and in a new Settings section, with live Live Activities status, how to turn
+  StandBy on, and the Night Clock widget as a fallback.
+- **The first nights leave a record.** The app writes lighting, start and restart, activity states,
+  and resolutions to the shared log, next to the Screen Time monitor's lines.
+- **A 30-minute rehearsal night.** It is a practice night with its own scale (8 h → ×16). Screen Time
+  can schedule it because it passes DeviceActivity's 15-minute minimum.
+- **Signing lives in one file.** `Config/Signing.xcconfig` plus a git-ignored `Local.xcconfig` hold
+  the Team ID and bundle-ID prefix. The App Group follows the prefix everywhere.
+- **Reveals use 5 mask passes, not 3.** On the Simulator Lock Screen, the 3-pass ghost of the timed
+  "… reached port" caption was faintly visible hours early. Five passes remove it at the cost of two
+  more timer views per reveal.

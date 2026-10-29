@@ -6,7 +6,7 @@ import SwiftUI
 // using only things the system renderer animates by itself: a timer-driven `ProgressView`
 // used as an alpha mask. Verified on the iOS 26.3 simulator Lock Screen (see DECISIONS.md, D-02):
 //  - a timer ProgressView inside `.mask` keeps animating;
-//  - its track is ~25% opaque, so masking three times crushes "ghosts" to ~1.5%;
+//  - its track is ~25% opaque, so masking repeatedly crushes "ghosts" (3× → ~1.5%, 5× → ~0.1%);
 //  - `.blendMode(.destinationOut)` inside a `.compositingGroup()` erases behind a second, lagged wipe.
 // Never pass custom `ProgressViewStyle`s or custom `FormatStyle`s here: the system renderer can't
 // decode app types and blanks the whole view.
@@ -34,7 +34,11 @@ public extension View {
     /// Reveals this view left-to-right over `range`. Before the range it is invisible;
     /// after, fully visible. Works in widgets and Live Activities with no updates.
     func timerReveal(_ range: ClosedRange<Date>) -> some View {
+        // Five passes: three left a ~1.5% ghost that showed on large caption text on the Lock
+        // Screen ("reached port" faintly visible hours early); five leave ~0.1%.
         mask { TimerWipe(range) }
+            .mask { TimerWipe(range) }
+            .mask { TimerWipe(range) }
             .mask { TimerWipe(range) }
             .mask { TimerWipe(range) }
     }

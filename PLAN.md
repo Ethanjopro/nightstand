@@ -35,16 +35,36 @@ and compiles against the device SDK, but can only be exercised on a device (Stag
 
 ## Stage 2 — device checkpoint (Ethan)
 
-**Setup:** join the Apple Developer Program (check first whether SMU has a team), sign in to Xcode,
-and set your team on all three targets. Then run the **"Nightstand Device"** scheme, which carries the
-Family Controls entitlement; Product → Archive on the same scheme uses its release-style `Device Release` configuration, with the same entitlements.
+**Setup (once).**
+1. Join the Apple Developer Program (check first whether SMU has a team) and sign in to Xcode.
+2. Copy `Config/Local.xcconfig.example` to `Config/Local.xcconfig` and paste your Team ID. That one
+   file signs every target and survives `xcodegen generate`. Only if `com.ethanjones.nightstand` is
+   taken, also set `BUNDLE_ID_PREFIX` there; the bundle IDs and the App Group follow it.
+3. Run the **"Nightstand Device"** scheme on the iPhone. It carries the Family Controls entitlement.
+   Product → Archive on the same scheme uses `Device Release`, with the same entitlements.
+4. On the iPhone, turn on StandBy (Settings → StandBy). Allow Live Activities when asked.
+
+**First test: a 30-minute rehearsal (one sitting).**
+1. In Debug → **Rehearsal night**, your whole window plays in 30 minutes, watched by real Screen Time.
+2. Charge the phone, turn it on its side, lock it, and tap the small lamp once to fill the screen.
+3. Watch the clock, "Lamp lit", the ship's light and, at the end, "… reached port".
+4. Optionally, use a picked app for a few minutes to see the lamp dim when you next open Nightstand.
+5. Read Debug → **StandBy & Screen Time log** (shareable).
+
+**Then a real night.**
+1. Light the lamp at bedtime. Home says when lighting early would outlast StandBy's 8 hours.
+2. Dock the phone and tap the lamp.
+3. In the morning, read the log. It records whether iOS ended the Live Activity, and whether the app
+   restarted it.
+4. To try the restart without waiting 8 hours, use Debug → **End the Live Activity**, or open
+   `nightstand://debug/end-live-activity` (debug builds) from a Shortcut, then reopen the app.
 
 ### 🔶 Needs a real iPhone
-- 🔶 **Screen Time detection.** Authorization, the app picker, and threshold events at 1/2/5/10/15/20/30/45/60 min. Step-by-step table with expected log lines: [docs/decisions/detection.md → Stage 2 checklist](docs/decisions/detection.md#needs-a-real-iphone-stage-2-checklist-detection). Read results in Debug → *Monitor log*.
+- 🔶 **Screen Time detection.** Authorization, the app picker, and threshold events at 1/2/5/10/15/20/30/45/60 min. Step-by-step table with expected log lines: [docs/decisions/detection.md → Stage 2 checklist](docs/decisions/detection.md#needs-a-real-iphone-stage-2-checklist-detection). Read results in Debug → *StandBy & Screen Time log*.
 - 🔶 **Overnight DeviceActivity schedule.** Does a single wrap-around schedule work? If not, set `ScreenTimeDetector.overnightStrategy = .splitAtMidnight` (one line).
 - 🔶 **Monitor extension.** Stays under ~6 MB. Probe whether `Activity.activities` is visible from it (D-09; 0 expected).
 - 🔶 **CoreMotion stillness.** Activity history populates `NightResult.stillness`.
-- 🔶 **Live Activity survives a full night in StandBy.** Covers the 8 h limit plus 4 h linger, the live clock across midnight, the ship's light and the arrival reveal, and how heavy the view archive is at the town stage.
+- 🔶 **Live Activity survives a full night in StandBy.** Covers the 8 h limit plus 4 h linger, the live clock across midnight, the ship's light and the arrival reveal, and how heavy the view archive is at the town stage. The app now restarts a missing activity whenever it runs at night; the log shows what iOS did.
 - 🔶 **StandBy presentation.** It shows the minimal lamp glyph first; tap for the full scene. Does the full scene persist overnight on an always-on iPhone? Is red night mode legible on the real panel?
 - 🔶 **LiveActivityIntent from a locked phone, and from a bedtime Shortcuts automation.**
 - 🔶 **Fallback.** If the Live Activity can't last the night: widgets ("Night Clock" in StandBy) plus in-app mode. The scene code is shared, so this is a swap, not a rewrite.

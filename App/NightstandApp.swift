@@ -47,5 +47,12 @@ extension AppModel {
         if url.host == "light", state.hasOnboarded, case .ready = availability {
             _ = try? await lightLamp()
         }
+        #if DEBUG
+        // nightstand://debug/end-live-activity — the debug menu's "End the Live Activity", reachable
+        // from a Shortcut or `xcrun simctl openurl`, to try the StandBy restart without the UI.
+        if url.host == "debug", url.path == "/end-live-activity" {
+            await debugEndLiveActivity()
+        }
+        #endif
     }
 }

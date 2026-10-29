@@ -60,11 +60,15 @@ enum Feel {
 
     private static var preferences: Preferences { AppModel.shared.state.preferences }
 
-    private static var hapticsOn: Bool { preferences.hapticsEnabled }
+    private static var hapticsOn: Bool { !isHostingTests && preferences.hapticsEnabled }
+
+    private static let isHostingTests = ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     /// Sound is off when the player turned it off, and always at night: the lamp burns in silence.
+    /// Also off while the app is hosting unit tests: a test must never depend on the audio server
+    /// (a wedged Simulator audio service makes AVAudioEngine abort the process).
     private static var soundOn: Bool {
-        guard preferences.soundEnabled else { return false }
+        guard !isHostingTests, preferences.soundEnabled else { return false }
         if case .night = AppModel.shared.phase { return false }
         return true
     }
