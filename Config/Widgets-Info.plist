@@ -25,5 +25,7 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
+	<key>NightstandAppGroup</key>
+	<string>group.$(BUNDLE_ID_PREFIX)</string>
 </dict>
 </plist>

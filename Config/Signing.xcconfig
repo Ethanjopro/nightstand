@@ -1,0 +1,10 @@
+// Signing and identifiers, in one place. Every target and every configuration reads this.
+//
+// To sign for a real iPhone, copy Local.xcconfig.example to Local.xcconfig (git-ignored) and
+// paste your Team ID there. Changing BUNDLE_ID_PREFIX also changes every bundle ID and the App
+// Group (group.$(BUNDLE_ID_PREFIX)) — entitlements, Info.plists and SharedStore all follow it.
+
+DEVELOPMENT_TEAM =
+BUNDLE_ID_PREFIX = com.ethanjones.nightstand
+
+#include? "Local.xcconfig"

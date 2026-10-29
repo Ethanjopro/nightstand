@@ -7,7 +7,16 @@ import Foundation
 ///    extension) so they never race the app's state writes.
 /// Writes are coordinated with `NSFileCoordinator` and announced with a Darwin notification.
 public final class SharedStore: @unchecked Sendable {
-    public static let appGroupID = "group.com.ethanjones.nightstand"
+    /// The App Group every target shares. Read from the `NightstandAppGroup` Info.plist key, which
+    /// the build fills in from `BUNDLE_ID_PREFIX` (Config/Signing.xcconfig), so changing the prefix
+    /// changes the group everywhere. The constant is the fallback (tests, tools without a plist).
+    public static let appGroupID: String = {
+        if let group = Bundle.main.object(forInfoDictionaryKey: "NightstandAppGroup") as? String,
+           group.hasPrefix("group."), !group.contains("$(") {
+            return group
+        }
+        return "group.com.ethanjones.nightstand"
+    }()
     /// Posted (Darwin, cross-process) whenever state or a ledger changes.
     public static let didChangeNotification = "com.ethanjones.nightstand.store-changed"
 

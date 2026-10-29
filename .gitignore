@@ -8,3 +8,4 @@ DerivedData/
 /renders/
 Packages/NightstandKit/.build/
 .claude/worktrees/
+Config/Local.xcconfig

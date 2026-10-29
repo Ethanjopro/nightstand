@@ -37,6 +37,8 @@
 	<string>Nightstand checks whether your phone sat still overnight. Motion data never leaves your iPhone.</string>
 	<key>NSSupportsLiveActivities</key>
 	<true/>
+	<key>NightstandAppGroup</key>
+	<string>group.$(BUNDLE_ID_PREFIX)</string>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchScreen</key>

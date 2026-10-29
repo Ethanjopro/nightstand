@@ -1,0 +1,7 @@
+// Copy this file to Config/Local.xcconfig (it is git-ignored) and fill in your values.
+// Your Team ID is in Xcode → Settings → Accounts → (your team) or at developer.apple.com → Membership.
+
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Only if com.ethanjones.nightstand is unavailable for your team:
+// BUNDLE_ID_PREFIX = com.yourname.nightstand
