@@ -35,11 +35,15 @@ public enum NightContrastAudit {
         let clock = Step(name: "clock", color: p.ink)
         let caption = Step(name: "caption", color: p.inkSoft)
         let lamp = Step(name: "lamp core", color: p.lampCore)
+        let lampLow = Step(name: "lamp low", color: p.lampLow)
+        let ironwork = Step(name: "ironwork", color: p.ironwork)
 
         let pairs: [(Step, Step, Double)] = [
             (cliff, sky, 1.3), (sea, sky, 1.3), (farSea, sky, 1.3), (sea, cliff, 1.3), (tower, sky, 1.3), (tower, cliff, 1.3),
             (tower, stripe, 1.3), (towerDark, sky, 1.3), (wall, cliff, 1.3), (roof, sky, 1.3), (window, wall, 1.3),
             (clock, sky, 4.5), (caption, sky, 4.5), (lamp, clock, 1.0),
+            // A low lamp must read as lower than a steady one, and still as lit against the lantern.
+            (lamp, lampLow, 1.3), (lampLow, ironwork, 1.3),
         ]
         return pairs.map { a, b, target in
             Check(name: "\(a.name) vs \(b.name)",

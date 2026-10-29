@@ -10,7 +10,7 @@ import NightstandCore
 @Suite("Night contrast")
 struct ContrastTests {
     @Test func auditCoversEveryPair() {
-        #expect(NightContrastAudit.checks().count == 14)
+        #expect(NightContrastAudit.checks().count == 16)
     }
 
     @Test(arguments: NightContrastAudit.checks())

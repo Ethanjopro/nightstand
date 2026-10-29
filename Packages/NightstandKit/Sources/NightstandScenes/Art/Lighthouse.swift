@@ -47,6 +47,8 @@ enum Lighthouse {
 
     static let lanternFrame: Path = .hand([pt(-7, -103), pt(7, -103), pt(7, -121.2), pt(-7, -121.2)], seed: 66, sharp: [0, 1, 2, 3])
     static let glass: Path = .hand([pt(-5.4, -104.4), pt(5.4, -104.4), pt(5.4, -119.6), pt(-5.4, -119.6)], seed: 67, sharp: [0, 1, 2, 3])
+    /// The right-hand pane: a flickering flame gutters on one side.
+    static let glassRight: Path = .hand([pt(0.3, -104.4), pt(5.4, -104.4), pt(5.4, -119.6), pt(0.3, -119.6)], seed: 69, sharp: [0, 1, 2, 3])
     static let mullion: Path = {
         var p = Path()
         p.move(to: pt(0, -104.4)); p.addLine(to: pt(0, -119.6))
@@ -81,7 +83,10 @@ enum Lighthouse {
         p.fill(galleryDeck, .ironwork)
         p.line(railing, .ironwork, width: 1.1)
         p.fill(lanternFrame, .ironwork)
-        p.fill(glass, (palette.isNight || palette.windowLit) && lamp != .dark ? .lampCore : (palette.isNight ? .rock : .glass))
+        let lit = (palette.isNight || palette.windowLit) && lamp != .dark
+        // Steady: bright glass. Flicker: one pane gutters warmer. Dim: the whole flame burns low.
+        p.fill(glass, lit ? (lamp == .dim ? .lampLow : .lampCore) : (palette.isNight ? .rock : .glass))
+        if lit && lamp == .flicker { p.fill(glassRight, .lampLow) }
         p.line(mullion, .ironwork, width: 1.0)
         p.fill(roof, .ironwork)
         p.fill(finial, .ironwork)

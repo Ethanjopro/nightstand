@@ -41,7 +41,7 @@ struct DioramaCanvas: View {
                     TimelineView(.animation(minimumInterval: 1 / 20)) { ctx in
                         LampLight(lamp: lamp, palette: palette, camera: cam,
                                   sweep: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 18) / 18,
-                                  showsBeam: sky != .day)
+                                  showsBeam: sky != .day, time: ctx.date.timeIntervalSinceReferenceDate)
                     }
                 } else {
                     LampLight(lamp: lamp, palette: palette, camera: cam, showsBeam: sky != .day)

@@ -4,6 +4,8 @@ import SwiftUI
 enum Ink: Hashable {
     case cliff, cliffLedge, grass, rock, farHeadland, seaCrest
     case tower, towerShade, stripe, ironwork, glass, lampCore, lampGlow
+    /// Lantern glass when the lamp burns low (dim), or the guttering pane of a flicker.
+    case lampLow
     case window, beacon
     case wall, wallShade, blueWall, roofTerracotta, roofOchre, roofSlate, door, timber, stone, garden
     case hull, hullRed, sail, sailShade
@@ -30,6 +32,7 @@ extension ScenePalette {
         case .glass: glass
         case .lampCore: lampCore
         case .lampGlow: lampGlow
+        case .lampLow: lampLow
         case .window: window
         case .beacon: beacon
         case .wall: wall

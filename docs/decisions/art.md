@@ -109,9 +109,15 @@ This follows Old Man's Journey, Gibbon: Beyond the Trees and grug.
 | level | beam | halo | tower |
 |---|---|---|---|
 | steady | full soft wedge to the water, glints where it lands | full | lit |
-| flicker | 78% length, broken by two hard gaps (soft gaps read as a smudge) | smaller | lit |
-| dim | 42% length, faint, no glints | small | lit |
+| flicker | 86% length, uneven (one soft stutter), a faint double 3.6° below; in the app it gutters | smaller | lit, right pane amber (`lampLow`) |
+| dim | 46% length, narrower (27–38°), amber light, no glints; in the app it breathes | small, amber | lit low: both panes amber |
 | dark | none | none | steps back to `#6E525C`, glass dark |
+
+Flicker used to be broken by two hard gaps; on the device-size renders they read as black bars
+across the beam, so they were replaced (2026-10-29). The glass now carries the level too, since it
+is the part of the lamp that survives StandBy's red mode and the minimal view. `lampLow` (#FFC27A)
+is checked against the lamp core and the ironwork in `NightContrastAudit`. Still surfaces never
+show flicker (S-03), so the flicker changes are seen in the app, the gallery and renders.
 
 ## A-07 · What moves, and how
 - **`.snapshot`** places everything from `at`, with no timers. This is what the renderer

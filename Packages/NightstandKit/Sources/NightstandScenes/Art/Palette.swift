@@ -45,6 +45,11 @@ struct ScenePalette {
     // Light (lamp gold is reserved for these).
     var lampCore: Color
     var lampGlow: Color
+    /// A lamp burning low: amber, clearly below `lampCore` and well above the lantern's ironwork,
+    /// in colour and in StandBy's red mode (checked by NightContrastAudit).
+    var lampLow: Color { Color(hex: 0xFFC27A) }
+    /// The warmer, weaker light a low lamp throws.
+    var lampLowGlow: Color { Color(hex: 0xF29A4A) }
     var window: Color
     var windowLit: Bool
     var beacon: Color

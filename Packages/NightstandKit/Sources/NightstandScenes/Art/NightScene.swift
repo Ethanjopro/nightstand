@@ -73,7 +73,8 @@ struct NightCanvas: View {
                 if moves {
                     TimelineView(.animation(minimumInterval: motion.interval(1 / 20, quiet: 1 / 6))) { ctx in
                         LampLight(lamp: lamp, palette: palette, camera: cam,
-                                  sweep: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 18) / 18)
+                                  sweep: ctx.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 18) / 18,
+                                  time: ctx.date.timeIntervalSinceReferenceDate)
                     }
                 } else {
                     LampLight(lamp: lamp, palette: palette, camera: cam)
