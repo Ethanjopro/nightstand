@@ -20,7 +20,7 @@ struct MonitorLogView: View {
             }
         }
         .listStyle(.plain)
-        .navigationTitle("Monitor log")
+        .navigationTitle("StandBy & Screen Time log")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {

@@ -45,6 +45,8 @@ final class AppModel {
     private var refreshInFlight: Task<Void, Never>?
     /// Nights being resolved right now (refresh, end early and jump to morning can overlap).
     private var resolving: Set<UUID> = []
+    /// The last Live Activity state written to the StandBy log (only changes are logged).
+    private var lastLoggedActivities: String?
 
     /// Every dependency defaults to the real thing; tests inject fakes (AppTests/).
     init(store: SharedStore = .shared,
@@ -150,6 +152,7 @@ final class AppModel {
         liveActivitiesEnabled = liveActivity.areActivitiesEnabled
         await endOrphanedActivities()
         guard let night = state.activeNight else { return }
+        logActivitiesIfChanged()
         if engine.isDue(state) {
             await resolve(night: night, endedAt: nil)
         } else {
@@ -168,10 +171,34 @@ final class AppModel {
         guard clock.now < lastUseful else { return }
         do {
             try await liveActivity.start(night: night, world: world, content: content(for: night))
+            log("Live Activity was gone; started a new one (StandBy shows it for 8 h from now)")
         } catch {
-            if notice == nil { notice = "Turn on Live Activities for Nightstand to see the lamp in StandBy." }
+            if notice == nil {
+                notice = "Turn on Live Activities for Nightstand to see the lamp in StandBy."
+                log("Live Activity restart failed: \(error.localizedDescription) (enabled: \(liveActivity.areActivitiesEnabled))")
+            }
         }
+        logActivitiesIfChanged()
     }
+
+    // MARK: StandBy log
+    //
+    // The first nights on a real iPhone answer the open Stage 2 questions (does the lamp stay in
+    // StandBy all night? does iOS end it at 8 hours?). These lines go to the same log as the
+    // Screen Time monitor: Debug → "StandBy & Screen Time log", which can be shared.
+
+    private func log(_ message: String) {
+        MonitorLog.append("app", message, now: clock.now, store: store)
+    }
+
+    private func logActivitiesIfChanged() {
+        let line = liveActivity.diagnostics()
+        guard line != lastLoggedActivities else { return }
+        lastLoggedActivities = line
+        log(line)
+    }
+
+    private static let logTime = Date.FormatStyle(date: .omitted, time: .shortened)
 
     // MARK: Actions
 
@@ -190,11 +217,17 @@ final class AppModel {
             notice = "Screen Time couldn't start watching tonight. The lamp is lit; this night is kept by the practice detector."
             try? await simulated.startMonitoring(night)
         }
+        let window = "\(night.window.start.formatted(Self.logTime))–\(night.window.end.formatted(Self.logTime))"
+        let cutoff = engine.standByCutoff(for: night).map { "StandBy cutoff \($0.formatted(Self.logTime))" } ?? "StandBy covers the night"
+        log("lit the lamp for the \(night.shipName), \(window)\(night.isFastForward ? " (practice night)" : ""); \(cutoff)")
         do {
             try await liveActivity.start(night: night, world: world, content: content(for: night))
+            log("Live Activity started")
         } catch {
             notice = "Turn on Live Activities for Nightstand to see the lamp in StandBy."
+            log("Live Activity didn't start: \(error.localizedDescription) (enabled: \(liveActivity.areActivitiesEnabled))")
         }
+        logActivitiesIfChanged()
         reloadWidgets()
         return night
     }
@@ -209,6 +242,14 @@ final class AppModel {
     func jumpToMorning() async {
         guard let night = state.activeNight else { return }
         await resolve(night: night, endedAt: night.window.end)
+    }
+
+    /// Debug: end tonight's Live Activity the way iOS does at its 8-hour cap, to try the restart.
+    func debugEndLiveActivity() async {
+        guard let night = state.activeNight else { return }
+        await liveActivity.end(nightID: night.id, final: nil)
+        log("debug: ended tonight's Live Activity (as iOS does at 8 h)")
+        logActivitiesIfChanged()
     }
 
     /// Debug: inject phone use at the threshold for `level`.
@@ -282,6 +323,9 @@ final class AppModel {
         // The last painting tells the truth: a late ship is still coming in, a waiting ship stays
         // offshore (its arrival is hours away, so the berth stays empty).
         await liveActivity.end(nightID: night.id, final: .init(lamp: result.peakLamp, voyageEnd: result.arrival))
+        log("resolved the \(night.shipName): \(result.outcome.rawValue), lamp \(result.peakLamp), "
+            + "use \(Int(result.totalUsage / 60)) min; ended its Live Activity (arrival \(result.arrival.formatted(Self.logTime)))")
+        lastLoggedActivities = nil
         store.pruneLedgers(keeping: state.activeNight?.id)
         NightLogRecorder.record(result)
         reloadWidgets()

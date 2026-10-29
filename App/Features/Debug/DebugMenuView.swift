@@ -60,6 +60,13 @@ struct DebugMenuView: View {
                    symbol: "sunrise.fill", enabled: activeNight != nil) {
                 jumpToMorning()
             }
+            action("End the Live Activity", detail: "As iOS does at 8 h. Reopen the app to see it come back.",
+                   symbol: "rectangle.badge.xmark", enabled: activeNight != nil) {
+                Task {
+                    await model.debugEndLiveActivity()
+                    status = "Ended tonight's Live Activity. Lock, then reopen the app."
+                }
+            }
         } header: {
             header("Night")
         } footer: {
@@ -98,7 +105,7 @@ struct DebugMenuView: View {
             NavigationLink {
                 MonitorLogView()
             } label: {
-                Label("Monitor log", systemImage: "list.bullet.rectangle")
+                Label("StandBy & Screen Time log", systemImage: "list.bullet.rectangle")
             }
         } header: {
             header("Tools")
