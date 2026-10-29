@@ -56,6 +56,10 @@ struct DebugMenuView: View {
                    symbol: "forward.fill", enabled: activeNight == nil) {
                 fastForward()
             }
+            action("Rehearsal night", detail: "Your whole window in \(Int(GameConstants.rehearsalLength / 60)) min, watched by real Screen Time on an iPhone. Dock it in StandBy.",
+                   symbol: "timer", enabled: activeNight == nil) {
+                rehearse()
+            }
             action("Jump to morning", detail: "Resolves the lit night as if wake-up had come.",
                    symbol: "sunrise.fill", enabled: activeNight != nil) {
                 jumpToMorning()
@@ -196,6 +200,18 @@ struct DebugMenuView: View {
 
     private var fastForwardMinutes: Int {
         Int(model.state.schedule.nominalDuration / GameConstants.fastForwardScale / 60)
+    }
+
+    private func rehearse() {
+        Task {
+            do {
+                let night = try await model.lightLamp(practiceLength: GameConstants.rehearsalLength)
+                status = "Rehearsal lit for the \(night.shipName)."
+                dismiss()
+            } catch {
+                status = "Couldn't light the lamp: \(error)"
+            }
+        }
     }
 
     private func fastForward() {

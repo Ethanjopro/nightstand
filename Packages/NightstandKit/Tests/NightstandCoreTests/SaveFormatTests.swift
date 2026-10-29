@@ -159,3 +159,28 @@ extension SaveFormatTests {
         #expect(try Data(contentsOf: try #require(backups.first)) == original)
     }
 }
+
+extension SaveFormatTests {
+    @Test func anActiveNightFromBeforeRehearsalsStillLoads() throws {
+        let store = tempStore()
+        var state = grownState
+        state.activeNight = ActiveNight(key: key(2026, 10, 21), window: oct21, litAt: oct21.start, shipName: "Halcyon")
+        var file = try json(state)
+        var night = try #require(file["activeNight"] as? [String: Any])
+        night.removeValue(forKey: "timeScaleOverride")
+        file["activeNight"] = night
+        try write(file, to: store)
+        let loaded = store.load()
+        #expect(loaded.activeNight?.shipName == "Halcyon")
+        #expect(loaded.activeNight?.timeScale == 1)
+    }
+
+    @Test func aRehearsalRoundTrips() throws {
+        let store = tempStore()
+        var state = grownState
+        state.activeNight = ActiveNight(key: key(2026, 10, 21), window: oct21, litAt: oct21.start, shipName: "Halcyon",
+                                        isFastForward: true, timeScaleOverride: 16)
+        store.update { $0 = state }
+        #expect(store.load().activeNight?.timeScale == 16)
+    }
+}

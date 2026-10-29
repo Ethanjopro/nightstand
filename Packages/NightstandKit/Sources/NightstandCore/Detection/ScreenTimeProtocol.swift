@@ -106,16 +106,15 @@ public struct ScreenTimeStartReport {
 
 public enum ScreenTimePlan {
 
-    /// The schedules to run for `night`, as of `now`. Empty when Screen Time can't help:
-    ///  - a debug fast-forward night (its window is minutes long; the simulated detector covers it),
-    ///  - a watched span shorter than DeviceActivity's 15-minute minimum.
+    /// The schedules to run for `night`, as of `now`. Empty when the watched span is shorter than
+    /// DeviceActivity's 15-minute minimum — which rules out 8-minute fast-forward nights (the
+    /// simulated detector covers them) but lets a 30-minute rehearsal night be watched for real.
     /// Segments that have already ended are dropped, so a lamp lit after midnight never schedules
     /// a pre-midnight interval that would quietly resolve to tomorrow evening.
     /// The 15-minute minimum is measured on the interval DeviceActivity will really be given, which
     /// for the pre-midnight half ends at 23:59:59 (`ScreenTimeSegmentPlan.intervalLength`).
     public static func segments(for night: ActiveNight, now: Date, strategy: ScreenTimeProtocol.OvernightStrategy,
                                 calendar: Calendar) -> [ScreenTimeSegmentPlan] {
-        guard !night.isFastForward else { return [] }
         let start = minuteFloor(night.watch.start)
         let end = night.window.end
         guard end > start else { return [] }

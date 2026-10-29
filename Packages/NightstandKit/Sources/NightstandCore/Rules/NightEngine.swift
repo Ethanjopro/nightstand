@@ -67,18 +67,22 @@ public struct NightEngine: Sendable {
     }
 
     /// Lights the lamp for tonight. A fast-forward night (debug) compresses the player's window so that
-    /// one real minute plays one hour, starting now, and may be lit at any time of day.
+    /// one real minute plays one hour, starting now, and may be lit at any time of day. A practice
+    /// length (a rehearsal) compresses it into that many real seconds instead — long enough for
+    /// Screen Time to watch (`GameConstants.rehearsalLength`).
     @discardableResult
-    public func lightLamp(_ state: inout GameState, fastForward: Bool = false) throws -> ActiveNight {
+    public func lightLamp(_ state: inout GameState, fastForward: Bool = false, practiceLength: TimeInterval? = nil) throws -> ActiveNight {
         let now = self.now
         let night: ActiveNight
         let shipName = ShipNames.name(forShip: state.progress.nextShipIndex)
 
-        if fastForward {
+        if fastForward || practiceLength != nil {
             if let active = state.activeNight { throw NightEngineError.notLightable(.alreadyLit(active)) }
-            let length = state.schedule.nominalDuration / GameConstants.fastForwardScale
+            let nominal = state.schedule.nominalDuration
+            let length = practiceLength.map { max(60, min($0, nominal)) } ?? nominal / GameConstants.fastForwardScale
             let window = NightWindow(start: now, end: now.addingTimeInterval(length))
-            night = ActiveNight(key: fastForwardKey(state), window: window, litAt: now, shipName: shipName, isFastForward: true)
+            night = ActiveNight(key: fastForwardKey(state), window: window, litAt: now, shipName: shipName, isFastForward: true,
+                                timeScaleOverride: practiceLength == nil ? nil : nominal / length)
         } else {
             switch availability(in: state) {
             case .ready(let window):
@@ -147,7 +151,7 @@ public struct NightEngine: Sendable {
             coverage: score.coverage, outcome: score.outcome, litLate: score.litLate, endedEarly: score.endedEarly,
             shipsArrived: delta.shipsArrived, streakAfter: updated.currentStreak, isNewBest: delta.isNewBest,
             missedNightsBefore: delta.missedNights, newPieceIDs: delta.newPieces.map(\.id),
-            stillness: stillness, isFastForward: night.isFastForward
+            stillness: stillness, isFastForward: night.isFastForward, timeScaleOverride: night.timeScaleOverride
         )
 
         state.progress = delta.ignored ? state.progress : updated

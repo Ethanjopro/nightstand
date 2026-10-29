@@ -59,6 +59,9 @@ public enum GameConstants {
 
     /// Fast-forward nights: one real minute plays one hour of the night.
     public static let fastForwardScale: Double = 60
+    /// A rehearsal night plays the whole window in this much real time: long enough for Screen Time
+    /// (15-minute minimum) and for watching the voyage in StandBy, short enough for one sitting.
+    public static let rehearsalLength: TimeInterval = 30 * 60
 
     // MARK: Storage
 

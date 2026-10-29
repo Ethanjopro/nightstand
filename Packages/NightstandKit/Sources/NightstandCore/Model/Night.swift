@@ -12,18 +12,24 @@ public struct ActiveNight: Codable, Hashable, Identifiable, Sendable {
     /// Debug: a compressed night (1 real minute = 1 hour). Never touches real progress rules
     /// differently, but is flagged so it can be told apart in the log.
     public var isFastForward: Bool
+    /// A practice night's own compression (a 30-minute rehearsal of an 8-hour night is ×16).
+    /// Optional, so saves written before it existed decode unchanged.
+    public var timeScaleOverride: Double?
 
-    public init(id: UUID = UUID(), key: NightKey, window: NightWindow, litAt: Date, shipName: String, isFastForward: Bool = false) {
+    public init(id: UUID = UUID(), key: NightKey, window: NightWindow, litAt: Date, shipName: String, isFastForward: Bool = false,
+                timeScaleOverride: Double? = nil) {
         self.id = id
         self.key = key
         self.window = window
         self.litAt = litAt
         self.shipName = shipName
         self.isFastForward = isFastForward
+        self.timeScaleOverride = timeScaleOverride
     }
 
-    /// 1 for real nights; `GameConstants.fastForwardScale` for debug fast-forward nights.
-    public var timeScale: Double { isFastForward ? GameConstants.fastForwardScale : 1 }
+    /// 1 for real nights; `GameConstants.fastForwardScale` for debug fast-forward nights; a
+    /// rehearsal's own scale.
+    public var timeScale: Double { timeScaleOverride ?? (isFastForward ? GameConstants.fastForwardScale : 1) }
 
     /// The span the lamp actually watches: from lighting (or bedtime, if lit early) to wake-up.
     public var watch: NightWindow { NightWindow(start: max(litAt, window.start), end: window.end) }
@@ -80,11 +86,14 @@ public struct NightResult: Codable, Hashable, Identifiable, Sendable {
     /// CoreMotion's view of the night, when available (device only).
     public var stillness: StillnessReport?
     public var isFastForward: Bool
+    /// See `ActiveNight.timeScaleOverride`.
+    public var timeScaleOverride: Double?
 
     public init(id: UUID, key: NightKey, window: NightWindow, litAt: Date, endedAt: Date, shipName: String,
                 totalUsage: TimeInterval, peakLamp: LampLevel, coverage: Double, outcome: NightOutcome,
                 litLate: Bool, endedEarly: Bool, shipsArrived: Int, streakAfter: Int, isNewBest: Bool,
-                missedNightsBefore: Int, newPieceIDs: [String], stillness: StillnessReport? = nil, isFastForward: Bool = false) {
+                missedNightsBefore: Int, newPieceIDs: [String], stillness: StillnessReport? = nil, isFastForward: Bool = false,
+                timeScaleOverride: Double? = nil) {
         self.id = id
         self.key = key
         self.window = window
@@ -104,10 +113,12 @@ public struct NightResult: Codable, Hashable, Identifiable, Sendable {
         self.newPieceIDs = newPieceIDs
         self.stillness = stillness
         self.isFastForward = isFastForward
+        self.timeScaleOverride = timeScaleOverride
     }
 
-    /// 1 for real nights; `GameConstants.fastForwardScale` for debug fast-forward nights.
-    public var timeScale: Double { isFastForward ? GameConstants.fastForwardScale : 1 }
+    /// 1 for real nights; `GameConstants.fastForwardScale` for debug fast-forward nights; a
+    /// rehearsal's own scale.
+    public var timeScale: Double { timeScaleOverride ?? (isFastForward ? GameConstants.fastForwardScale : 1) }
 
     /// When this night's ship reaches (or reached) port, given how the night went.
     public var arrival: Date { Voyage.arrival(window: window, outcome: outcome, timeScale: timeScale) }

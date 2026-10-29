@@ -204,9 +204,9 @@ final class AppModel {
 
     /// Lights the lamp for tonight (or a debug fast-forward night) and starts everything that watches it.
     @discardableResult
-    func lightLamp(fastForward: Bool = false) async throws -> ActiveNight {
+    func lightLamp(fastForward: Bool = false, practiceLength: TimeInterval? = nil) async throws -> ActiveNight {
         let engine = self.engine
-        let night = try store.transact { state in try engine.lightLamp(&state, fastForward: fastForward) }
+        let night = try store.transact { state in try engine.lightLamp(&state, fastForward: fastForward, practiceLength: practiceLength) }
         reload()
         // Choose afresh every night: Screen Time may have become ready (or stopped being ready)
         // since launch, and the app often lives for days. A failure falls back for tonight only.

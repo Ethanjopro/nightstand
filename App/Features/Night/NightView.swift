@@ -192,7 +192,7 @@ struct InAppNightTimeline {
 
     func scene(_ real: Date) -> Date {
         guard night.isFastForward else { return real }
-        return litAt.addingTimeInterval(real.timeIntervalSince(night.litAt) * GameConstants.fastForwardScale)
+        return litAt.addingTimeInterval(real.timeIntervalSince(night.litAt) * night.timeScale)
     }
 
     /// The ship's arrival in scene time. Lateness past wake-up isn't compressed: a ship that is

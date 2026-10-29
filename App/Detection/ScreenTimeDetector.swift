@@ -64,9 +64,10 @@ final class ScreenTimeDetector: PhoneUseDetector {
     func startMonitoring(_ night: ActiveNight) async throws {
         // Debug fast-forward nights last minutes, below DeviceActivity's 15-minute minimum:
         // the simulated detector (debug menu) covers them. Same for a lamp lit just before wake-up.
+        // A 30-minute rehearsal night is long enough and is watched for real.
         let plan = ScreenTimePlan.segments(for: night, now: Date(), strategy: Self.overnightStrategy, calendar: calendar)
         guard !plan.isEmpty else {
-            note("not scheduled: \(night.isFastForward ? "fast-forward night" : "less than 15 minutes to watch")")
+            note("not scheduled: less than 15 minutes to watch\(night.isFastForward ? " (fast-forward night)" : "")")
             return
         }
         guard isAvailable, let selection = selections.load(), selection.namesAnything else { throw SetupError.notReady }

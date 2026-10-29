@@ -244,3 +244,40 @@ struct StandByCoverageTests {
         #expect(NightEngine.standByCutoff(litAt: w.start, window: w) != nil)
     }
 }
+
+@Suite("Rehearsal nights")
+struct RehearsalTests {
+    @Test func aRehearsalCompressesTheWindowIntoHalfAnHour() throws {
+        var state = GameState.initial
+        let t = date(2026, 10, 21, 14)
+        let night = try engine(at: t).lightLamp(&state, practiceLength: GameConstants.rehearsalLength)
+        #expect(night.window.duration == 30 * 60)
+        #expect(night.isFastForward, "a practice night: chained keys, 'practice night' in the log")
+        #expect(night.timeScale == schedule.nominalDuration / (30 * 60))   // 8 h → ×16
+        #expect(NightEngine.standByCutoff(litAt: night.litAt, window: night.window, timeScale: night.timeScale) == nil)
+    }
+
+    @Test func gracesAndDelaysCompressByTheRehearsalsScale() throws {
+        var state = GameState.initial
+        let t = date(2026, 10, 21, 14)
+        let night = try engine(at: t).lightLamp(&state, practiceLength: GameConstants.rehearsalLength)
+        let dim = UsageLedger(nightID: night.id, samples: [UsageSample(at: t.addingTimeInterval(60), cumulative: 6 * 60, source: .screenTime)])
+        #expect(engine(at: t).voyageArrival(for: night, ledger: dim)
+                == night.window.end.addingTimeInterval(GameConstants.lateArrivalDelay / 16))
+        // Ending 10 minutes in (of 30) is a short night, not a full one.
+        let r = try engine(at: t).endNight(&state, ledger: nil, at: t.addingTimeInterval(10 * 60))
+        #expect(r.endedEarly)
+        #expect(r.timeScale == 16)
+        #expect(r.arrival == Voyage.arrival(window: night.window, outcome: r.outcome, timeScale: 16))
+    }
+
+    @Test func screenTimeWatchesARehearsalButNotAFastForwardNight() throws {
+        var state = GameState.initial
+        let t = date(2026, 10, 21, 14)
+        let rehearsal = try engine(at: t).lightLamp(&state, practiceLength: GameConstants.rehearsalLength)
+        #expect(!ScreenTimePlan.segments(for: rehearsal, now: t, strategy: .singleSchedule, calendar: cal).isEmpty)
+        state.activeNight = nil
+        let quick = try engine(at: t).lightLamp(&state, fastForward: true)
+        #expect(ScreenTimePlan.segments(for: quick, now: t, strategy: .singleSchedule, calendar: cal).isEmpty)
+    }
+}
