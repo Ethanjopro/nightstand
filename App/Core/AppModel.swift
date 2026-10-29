@@ -218,7 +218,9 @@ final class AppModel {
             try? await simulated.startMonitoring(night)
         }
         let window = "\(night.window.start.formatted(Self.logTime))–\(night.window.end.formatted(Self.logTime))"
-        let cutoff = engine.standByCutoff(for: night).map { "StandBy cutoff \($0.formatted(Self.logTime))" } ?? "StandBy covers the night"
+        let standByCutoff = engine.standByCutoff(for: night)
+        if let standByCutoff, !night.isFastForward, notice == nil { notice = StandByGuide.cutoffNotice(standByCutoff) }
+        let cutoff = standByCutoff.map { "StandBy cutoff \($0.formatted(Self.logTime))" } ?? "StandBy covers the night"
         log("lit the lamp for the \(night.shipName), \(window)\(night.isFastForward ? " (practice night)" : ""); \(cutoff)")
         do {
             try await liveActivity.start(night: night, world: world, content: content(for: night))

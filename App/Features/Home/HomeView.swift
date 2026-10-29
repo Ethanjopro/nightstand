@@ -149,6 +149,12 @@ struct HomeView: View {
             VStack(spacing: 6) {
                 Text(HomeCopy.availabilityLine(availability))
                     .font(DS.Font.label(availabilitySize))
+                if case .ready(let window) = availability, let hint = StandByGuide.lightingHint(window: window, now: now) {
+                    Text(hint)
+                        .font(DS.Font.label(12))
+                        .opacity(0.75)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if debugFastForward {
                     Text("Debug · hold for a fast-forward night")
                         .font(DS.Font.label(12))

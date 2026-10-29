@@ -25,6 +25,7 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 scheduleSection
+                standBySection
                 scoringSection
                 feelSection
                 screenTimeSection
@@ -101,6 +102,50 @@ struct SettingsView: View {
             }
         } header: {
             header("Feel")
+        }
+        .listRowBackground(DS.Shell.card)
+    }
+
+    /// StandBy is the main way to see the lamp; this says whether iOS will show it, and how.
+    private var standBySection: some View {
+        Section {
+            HStack(spacing: 12) {
+                Circle()
+                    .fill(model.liveActivitiesEnabled ? DS.Shell.sage : DS.Shell.hairline)
+                    .frame(width: 10, height: 10)
+                    .accessibilityHidden(true)
+                Text(model.liveActivitiesEnabled ? "Live Activities are on. The lamp can appear in StandBy."
+                                                 : "Live Activities are off, so StandBy can't show the lamp.")
+                    .font(DS.Shell.ui(.subheadline))
+                    .foregroundStyle(DS.Color.moonlight)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            if !model.liveActivitiesEnabled, let url = URL(string: UIApplication.openSettingsURLString) {
+                Link("Turn on in Settings", destination: url)
+                    .font(DS.Shell.ui(.body))
+            }
+            ForEach(StandByGuide.steps, id: \.self) { step in
+                HStack(alignment: .top, spacing: 12) {
+                    Image(systemName: step.symbol)
+                        .font(.system(size: 14, weight: .semibold))
+                        .foregroundStyle(DS.Color.moonlight)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(step.text).font(DS.Shell.ui(.subheadline)).foregroundStyle(DS.Color.moonlight)
+                        if let detail = step.detail {
+                            Text(detail).font(DS.Shell.ui(.footnote, weight: .regular)).foregroundStyle(DS.Shell.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            header("StandBy")
+        } footer: {
+            Text("\(StandByGuide.turnOn) \(StandByGuide.widgetTip)")
+                .font(DS.Shell.ui(.footnote, weight: .regular))
         }
         .listRowBackground(DS.Shell.card)
     }

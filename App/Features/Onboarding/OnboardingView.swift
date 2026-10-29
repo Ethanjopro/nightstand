@@ -273,11 +273,7 @@ private struct StandByPage: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealed = 0
 
-    private let steps: [(symbol: String, text: String)] = [
-        ("bolt.fill", "Charge it."),
-        ("iphone.landscape", "Turn it on its side."),
-        ("moon.zzz.fill", "Leave it be."),
-    ]
+    private let steps = StandByGuide.steps
 
     var body: some View {
         OnboardingScroll(button: "Continue", enabled: true, scrollLocked: false, action: onContinue) {
@@ -296,9 +292,17 @@ private struct StandByPage: View {
                                 .foregroundStyle(DS.Color.moonlight)
                                 .frame(width: 40, height: 40)
                                 .background(Circle().fill(DS.Shell.card))
-                            Text(step.text)
-                                .font(DS.Shell.serif(.title3, weight: .regular))
-                                .foregroundStyle(DS.Color.moonlight)
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(step.text)
+                                    .font(DS.Shell.serif(.title3, weight: .regular))
+                                    .foregroundStyle(DS.Color.moonlight)
+                                if let detail = step.detail {
+                                    Text(detail)
+                                        .font(DS.Shell.ui(.footnote, weight: .regular))
+                                        .foregroundStyle(DS.Shell.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }
                         }
                         .opacity(index < revealed ? 1 : 0)
                         .offset(y: index < revealed || reduceMotion ? 0 : 8)
@@ -308,8 +312,9 @@ private struct StandByPage: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
 
                 VStack(alignment: .leading, spacing: 10) {
-                    Text("Only iPhones with an always-on display stay lit all night. Others wake with a tap, or when the room brightens.")
-                    Text("No stand? The lamp works in the app too, anywhere.")
+                    Text(StandByGuide.turnOn)
+                    Text(StandByGuide.alwaysOn)
+                    Text(StandByGuide.noStand)
                 }
                 .font(DS.Shell.ui(.footnote, weight: .regular))
                 .foregroundStyle(DS.Shell.secondary)
