@@ -50,6 +50,26 @@ final class FakeLiveActivity: LiveActivityControlling {
     func diagnostics() -> String { "fake: \(showing.count) showing" }
 }
 
+/// Records the bedtime reminders the model plans.
+@MainActor
+final class FakeReminders: ReminderScheduling {
+    var allowed: ReminderPermission = .notAsked
+    var grants = true
+    var scheduled: [ReminderPlan.Reminder] = []
+    var requests = 0
+
+    func permission() async -> ReminderPermission { allowed }
+    func requestPermission() async -> Bool {
+        requests += 1
+        allowed = grants ? .allowed : .denied
+        return grants
+    }
+    func replace(with reminders: [ReminderPlan.Reminder]) async -> [Date] {
+        scheduled = reminders
+        return reminders.map(\.at)
+    }
+}
+
 /// Stillness that takes a moment, the way CoreMotion does: the suspension is what let two
 /// resolutions overlap before the fix.
 final class SlowStillness: StillnessProviding, @unchecked Sendable {
@@ -100,6 +120,7 @@ struct Harness {
     let store: SharedStore
     let clock: TestClock
     let live = FakeLiveActivity()
+    let reminders = FakeReminders()
     let model: AppModel
     var recorded: [NightResult] { Harness.log }
 
@@ -114,7 +135,7 @@ struct Harness {
         if let detectorMode { store.update { $0.preferences.detectorMode = detectorMode } }
         clock = TestClock(Date(timeIntervalSince1970: 1_792_600_000))
         model = AppModel(store: store, liveActivity: live, stillness: stillness, clock: clock,
-                         makeDetector: makeDetector, widgetReloader: {}, channel: channel)
+                         makeDetector: makeDetector, widgetReloader: {}, channel: channel, reminders: reminders)
         Harness.log = []
         NightLogRecorder.sink = { Harness.log.append($0) }
     }
@@ -398,5 +419,72 @@ struct NightLogStorageTests {
         NightLogStore.record(night(22), in: reopened)
         let again = ModelContext(NightLogStore.makeContainer(storeURL: url))
         #expect(try again.fetchCount(FetchDescriptor<NightLogEntry>()) == 3, "and it keeps writing to the same file")
+    }
+}
+
+@Suite("Bedtime reminder in the app", .serialized)
+@MainActor
+struct ReminderTests {
+    init() { NightLogRecorder.sink = nil }
+
+    /// 9 a.m. on a day, so tonight's reminder is still ahead.
+    func morning(_ h: Harness) {
+        let cal = Calendar.current
+        h.clock.now = cal.date(bySettingHour: 9, minute: 0, second: 0, of: h.clock.now)!
+    }
+
+    @Test func turningItOnAsksOnceAndPlansAWeek() async {
+        let h = Harness()
+        morning(h)
+        await h.model.setBedtimeReminder(true)
+        #expect(h.reminders.requests == 1)
+        #expect(h.model.state.preferences.bedtimeReminder)
+        #expect(h.reminders.scheduled.count == GameConstants.reminderHorizon)
+        #expect(h.model.pendingReminders.count == GameConstants.reminderHorizon)
+
+        await h.model.setBedtimeReminder(false)
+        #expect(h.reminders.scheduled.isEmpty)
+        await h.model.setBedtimeReminder(true)
+        #expect(h.reminders.requests == 1, "iOS is asked only once")
+    }
+
+    @Test func aRefusalLeavesItOff() async {
+        let h = Harness()
+        h.reminders.grants = false
+        await h.model.setBedtimeReminder(true)
+        #expect(!h.model.state.preferences.bedtimeReminder)
+        #expect(h.model.reminderPermission == .denied)
+        #expect(h.reminders.scheduled.isEmpty)
+    }
+
+    @Test func lightingTheLampDropsTonightsReminder() async throws {
+        let h = Harness()
+        let cal = Calendar.current
+        // 10 p.m.: lightable, and tonight's 10:15 reminder is still ahead.
+        h.clock.now = cal.date(bySettingHour: 22, minute: 0, second: 0, of: h.clock.now)!
+        await h.model.setBedtimeReminder(true)
+        let tonight = try #require(h.reminders.scheduled.first?.night)
+        try await h.model.lightLamp()
+        #expect(h.reminders.scheduled.first?.night != tonight)
+        #expect(h.reminders.scheduled.count == GameConstants.reminderHorizon)
+    }
+
+    @Test func aNewScheduleMovesTheReminders() async throws {
+        let h = Harness()
+        morning(h)
+        await h.model.setBedtimeReminder(true)
+        h.model.updateSchedule(SleepSchedule(bedtime: ClockTime(hour: 23, minute: 30), wake: ClockTime(hour: 7, minute: 30)))
+        await h.model.rescheduleReminders()
+        let first = try #require(h.reminders.scheduled.first)
+        let c = Calendar.current.dateComponents([.hour, .minute], from: first.at)
+        #expect(c.hour == 23 && c.minute == 15)
+    }
+
+    @Test func resettingClearsThem() async {
+        let h = Harness()
+        morning(h)
+        await h.model.setBedtimeReminder(true)
+        await h.model.resetAll()
+        #expect(h.reminders.scheduled.isEmpty)
     }
 }

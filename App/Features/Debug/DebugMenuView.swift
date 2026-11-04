@@ -154,6 +154,14 @@ struct DebugMenuView: View {
         .listRowBackground(DS.Shell.card)
     }
 
+    /// What iOS has pending for the bedtime reminder.
+    private var reminderText: String {
+        guard model.state.preferences.bedtimeReminder else { return "off" }
+        guard model.reminderPermission == .allowed else { return "on, but not allowed" }
+        guard let next = model.pendingReminders.first else { return "none pending" }
+        return "\(model.pendingReminders.count) · next \(next.formatted(.dateTime.weekday(.abbreviated).hour().minute()))"
+    }
+
     private struct Readout { let key: String; let value: String }
 
     private func readouts(at now: Date) -> [Readout] {
@@ -162,6 +170,7 @@ struct DebugMenuView: View {
             Readout(key: "phase", value: phaseText),
             Readout(key: "now", value: Self.time(now)),
             Readout(key: "schedule", value: "\(model.state.schedule.bedtime)–\(model.state.schedule.wake) (\(model.state.schedule.durationText))"),
+            Readout(key: "reminders", value: reminderText),
         ]
         if let night = activeNight {
             lines += [

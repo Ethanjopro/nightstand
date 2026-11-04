@@ -25,6 +25,7 @@ struct SettingsView: View {
         NavigationStack {
             List {
                 scheduleSection
+                reminderSection
                 standBySection
                 scoringSection
                 feelSection
@@ -80,6 +81,26 @@ struct SettingsView: View {
                  : "The lamp keeps watch over this window every night.")
                 .font(DS.Shell.ui(.footnote, weight: .regular))
         }
+    }
+
+    /// The opt-in nudge at bedtime (D-26). Turning it on asks iOS; if iOS says no, say where.
+    private var reminderSection: some View {
+        Section {
+            Toggle(isOn: reminderBinding) {
+                rowLabel("Bedtime reminder", detail: reminderDetail)
+            }
+            if model.reminderPermission == .denied, let url = URL(string: UIApplication.openNotificationSettingsURLString) {
+                Link("Allow notifications in Settings", destination: url)
+                    .font(DS.Shell.ui(.body))
+            }
+        }
+        .listRowBackground(DS.Shell.card)
+    }
+
+    private var reminderDetail: String {
+        if model.reminderPermission == .denied { return "Notifications are off for Nightstand." }
+        guard let next = model.nextReminderTime else { return "A quiet note when the lamp is ready." }
+        return "A quiet note at \(next.formatted(date: .omitted, time: .shortened)) when the lamp is ready."
     }
 
     private var scoringSection: some View {
@@ -306,6 +327,10 @@ struct SettingsView: View {
 
     private var hapticsBinding: Binding<Bool> {
         Binding(get: { preferences.hapticsEnabled }, set: { v in model.updatePreferences { $0.hapticsEnabled = v } })
+    }
+
+    private var reminderBinding: Binding<Bool> {
+        Binding(get: { preferences.bedtimeReminder }, set: { on in Task { await model.setBedtimeReminder(on) } })
     }
 
     private var detectorBinding: Binding<DetectorMode> {

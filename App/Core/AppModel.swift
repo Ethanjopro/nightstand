@@ -33,11 +33,16 @@ final class AppModel {
     private(set) var channel: BuildChannel
     /// A morning just earned the one rating request (`ReviewMoment`); Home asks once it's showing.
     var asksForReview = false
+    /// Whether iOS lets the bedtime reminder be posted.
+    private(set) var reminderPermission: ReminderPermission = .notAsked
+    /// When the pending bedtime reminders fire, as iOS reports them (the debug read-outs show it).
+    private(set) var pendingReminders: [Date] = []
 
     let store: SharedStore
     let simulated: SimulatedDetector
     let liveActivity: LiveActivityControlling
     let stillness: StillnessProviding
+    let reminders: ReminderScheduling
     private(set) var detector: PhoneUseDetector
     private let calendar: Calendar
     private let clock: any GameClock
@@ -60,7 +65,8 @@ final class AppModel {
          clock: any GameClock = SystemClock(),
          makeDetector: ((Preferences, SharedStore, SimulatedDetector) -> PhoneUseDetector)? = nil,
          widgetReloader: (() -> Void)? = nil,
-         channel: BuildChannel? = nil) {
+         channel: BuildChannel? = nil,
+         reminders: ReminderScheduling? = nil) {
         self.store = store
         self.channel = channel ?? .cached
         self.calendar = calendar
@@ -71,6 +77,7 @@ final class AppModel {
         self.simulated = SimulatedDetector(store: store)
         self.liveActivity = liveActivity ?? LiveActivityController()
         self.stillness = stillness ?? MotionStillness()
+        self.reminders = reminders ?? ReminderScheduler(calendar: calendar)
         self.detector = simulated
         self.detector = self.makeDetector(detectorPreferences, store, simulated)
         self.ledger = state.activeNight.map { store.ledger(for: $0.id) }
@@ -172,7 +179,10 @@ final class AppModel {
             await inFlight.value
             return
         }
-        let pass = Task { await performRefresh() }
+        let pass = Task {
+            await performRefresh()
+            await rescheduleReminders()
+        }
         refreshInFlight = pass
         await pass.value
         refreshInFlight = nil
@@ -262,6 +272,8 @@ final class AppModel {
         }
         logActivitiesIfChanged()
         reloadWidgets()
+        // Tonight's reminder is no longer needed.
+        await rescheduleReminders()
         return night
     }
 
@@ -312,6 +324,42 @@ final class AppModel {
     func updateSchedule(_ schedule: SleepSchedule) {
         state = store.update { $0.schedule = schedule }
         reloadWidgets()
+        Task { await rescheduleReminders() }
+    }
+
+    // MARK: Bedtime reminder (D-26)
+
+    /// Turns the reminder on (asking iOS first, once) or off.
+    func setBedtimeReminder(_ on: Bool) async {
+        if on, reminderPermission != .allowed {
+            let allowed = await reminders.requestPermission()
+            reminderPermission = allowed ? .allowed : .denied
+            guard allowed else {
+                state = store.update { $0.preferences.bedtimeReminder = false }
+                return
+            }
+        }
+        state = store.update { $0.preferences.bedtimeReminder = on }
+        await rescheduleReminders()
+    }
+
+    /// When the next reminder would come, for Settings ("at 10:15 PM").
+    var nextReminderTime: Date? {
+        ReminderPlan.reminders(schedule: state.schedule, after: clock.now, count: 1, calendar: calendar).first?.at
+    }
+
+    /// Plans the next week's reminders from scratch (idempotent). Tonight gets none once the lamp is
+    /// lit or the night was kept; with the reminder off, or before onboarding, there are none.
+    func rescheduleReminders() async {
+        reminderPermission = await reminders.permission()
+        guard state.hasOnboarded, state.preferences.bedtimeReminder, reminderPermission == .allowed else {
+            pendingReminders = await reminders.replace(with: [])
+            return
+        }
+        var settled = Set(state.recentNights.filter { !$0.isFastForward }.map(\.key))
+        if let night = state.activeNight, !night.isFastForward { settled.insert(night.key) }
+        let plan = ReminderPlan.reminders(schedule: state.schedule, after: clock.now, skipping: settled, calendar: calendar)
+        pendingReminders = await reminders.replace(with: plan)
     }
 
     func updatePreferences(_ body: (inout Preferences) -> Void) {
@@ -325,6 +373,7 @@ final class AppModel {
             $0.hasOnboarded = true
         }
         reloadWidgets()
+        Task { await rescheduleReminders() }
     }
 
     /// Debug: forget everything.
@@ -335,6 +384,7 @@ final class AppModel {
         reload()
         detector = makeDetector(detectorPreferences, store, simulated)
         reloadWidgets()
+        await rescheduleReminders()
     }
 
     // MARK: Internals

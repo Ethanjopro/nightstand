@@ -232,6 +232,8 @@ private struct WindowPage: View {
             toggleRow("Sound", symbol: "speaker.wave.2.fill", isOn: soundBinding)
             Divider().overlay(DS.Shell.hairline).padding(.leading, 52)
             toggleRow("Haptics", symbol: "hand.tap.fill", isOn: hapticsBinding)
+            Divider().overlay(DS.Shell.hairline).padding(.leading, 52)
+            toggleRow("Remind me at bedtime", symbol: "bell.fill", isOn: reminderBinding)
         }
         .background(RoundedRectangle(cornerRadius: 18, style: .continuous).fill(DS.Shell.card))
     }
@@ -254,6 +256,12 @@ private struct WindowPage: View {
                     model.updatePreferences { $0.soundEnabled = on }
                     if on { Feel.tick() }
                 })
+    }
+
+    /// Opt-in; turning it on asks iOS for notifications there and then.
+    private var reminderBinding: Binding<Bool> {
+        Binding(get: { model.state.preferences.bedtimeReminder },
+                set: { on in Task { await model.setBedtimeReminder(on) } })
     }
 
     private var hapticsBinding: Binding<Bool> {

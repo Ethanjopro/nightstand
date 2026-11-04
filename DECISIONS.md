@@ -255,3 +255,18 @@ StandBy is the main feature, so before the first device test:
   showing it to App Store players; don't loosen it.
 - **App Review sees the tools.** Review builds run in the sandbox, so reviewers can fast-forward a
   night; the review notes say how.
+
+### D-26 · An opt-in bedtime reminder
+- **Off until asked for.** A toggle in Settings (under "Your night") and a row on onboarding's schedule
+  page. Turning it on asks iOS for notifications there and then; a refusal leaves it off, with a
+  link to iOS Settings.
+- **When.** One note an evening: 15 minutes before bedtime, or later when lighting then would
+  outlast StandBy's 8 hours before wake-up, but never after bedtime (`ReminderPlan`, Core). On the
+  night the clocks go back, an 8-hour window lasts 9 real hours, so that reminder comes at bedtime.
+- **Never nagging.** Copy: "The lamp is ready" / "Light it when you head to bed." Tonight's note is
+  dropped once the lamp is lit (any path, including the widget and Shortcuts) or the night was
+  kept. The next 7 evenings are re-planned whenever the app runs, so if the app isn't opened for a
+  week the reminders simply stop.
+- **Tested** in Core (times, DST, long windows, small-hours bedtimes) and with a fake scheduler in
+  `AppTests`. The permission prompt itself needs a device: Simulator touches inside sheets dismiss
+  them in this setup.

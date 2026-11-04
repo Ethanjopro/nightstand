@@ -18,15 +18,19 @@ public struct Preferences: Codable, Hashable, Sendable {
     public var showsDebugMenu: Bool
     /// The app version that last asked for an App Store rating (each version asks at most once).
     public var lastReviewPromptVersion: String?
+    /// The player asked for a quiet reminder at bedtime that the lamp is ready (opt-in).
+    public var bedtimeReminder: Bool
 
     public init(soundEnabled: Bool = true, hapticsEnabled: Bool = true, detectorMode: DetectorMode = .automatic,
-                screenTimeConfigured: Bool = false, showsDebugMenu: Bool = false, lastReviewPromptVersion: String? = nil) {
+                screenTimeConfigured: Bool = false, showsDebugMenu: Bool = false, lastReviewPromptVersion: String? = nil,
+                bedtimeReminder: Bool = false) {
         self.soundEnabled = soundEnabled
         self.hapticsEnabled = hapticsEnabled
         self.detectorMode = detectorMode
         self.screenTimeConfigured = screenTimeConfigured
         self.showsDebugMenu = showsDebugMenu
         self.lastReviewPromptVersion = lastReviewPromptVersion
+        self.bedtimeReminder = bedtimeReminder
     }
 }
 
@@ -89,7 +93,8 @@ extension Preferences {
             detectorMode: (try? c.decodeIfPresent(DetectorMode.self, forKey: .detectorMode)) ?? defaults.detectorMode,
             screenTimeConfigured: (try? c.decodeIfPresent(Bool.self, forKey: .screenTimeConfigured)) ?? defaults.screenTimeConfigured,
             showsDebugMenu: (try? c.decodeIfPresent(Bool.self, forKey: .showsDebugMenu)) ?? defaults.showsDebugMenu,
-            lastReviewPromptVersion: (try? c.decodeIfPresent(String.self, forKey: .lastReviewPromptVersion)) ?? defaults.lastReviewPromptVersion
+            lastReviewPromptVersion: (try? c.decodeIfPresent(String.self, forKey: .lastReviewPromptVersion)) ?? defaults.lastReviewPromptVersion,
+            bedtimeReminder: (try? c.decodeIfPresent(Bool.self, forKey: .bedtimeReminder)) ?? defaults.bedtimeReminder
         )
     }
 }

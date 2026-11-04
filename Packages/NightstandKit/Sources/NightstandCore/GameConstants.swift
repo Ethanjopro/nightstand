@@ -55,6 +55,15 @@ public enum GameConstants {
     /// this close.
     public static let liveActivityRestartMargin: TimeInterval = 5 * 60
 
+    // MARK: Bedtime reminder
+
+    /// The opt-in reminder comes this long before bedtime (or, for a long window, when lighting
+    /// would let StandBy carry the lamp to wake-up, but never after bedtime).
+    public static let bedtimeReminderLead: TimeInterval = 15 * 60
+    /// Reminders are planned this many evenings ahead and re-planned whenever the app runs, so
+    /// they stop on their own if the app isn't opened for a week.
+    public static let reminderHorizon = 7
+
     // MARK: App Store
 
     /// A rating is asked for on the happy morning the harbour reaches one of these sizes, at most
