@@ -8,15 +8,18 @@ import NightstandCore
 enum NightLogStore {
 
     /// The log's container. It never throws: a problem with the on-disk store must not stop the app
-    /// launching, so the worst case is a log that lasts one session.
-    static func makeContainer() -> ModelContainer {
-        let schema = Schema([NightLogEntry.self])
+    /// launching, so the worst case is a log that lasts one session. That is also why the schema is
+    /// versioned: a model change ships as a new schema plus a migration stage, never as a store
+    /// SwiftData can't open. `storeURL` is for tests.
+    static func makeContainer(storeURL: URL? = nil) -> ModelContainer {
+        let schema = Schema(versionedSchema: NightLogSchemaV1.self)
         do {
             // `groupContainer: .none` keeps the store in the app's own Application Support. SwiftData
             // would otherwise move it into the App Group, which only exists to share game state with
             // the widgets and the monitor extension; the log is app-only.
-            let configuration = ModelConfiguration(schema: schema, groupContainer: .none, cloudKitDatabase: .none)
-            return try ModelContainer(for: schema, configurations: configuration)
+            let configuration = storeURL.map { ModelConfiguration(schema: schema, url: $0, cloudKitDatabase: .none) }
+                ?? ModelConfiguration(schema: schema, groupContainer: .none, cloudKitDatabase: .none)
+            return try ModelContainer(for: schema, migrationPlan: NightLogMigrationPlan.self, configurations: configuration)
         } catch {
             let memory = ModelConfiguration(schema: schema, isStoredInMemoryOnly: true)
             // An in-memory store has nothing to fail on.
@@ -48,4 +51,21 @@ enum NightLogStore {
         try? context.delete(model: NightLogEntry.self)
         try? context.save()
     }
+}
+
+// MARK: - Schema versions
+//
+// V1 is the log as Stage 1 shipped it (and as stores from before versioning already hold it).
+// To change `NightLogEntry`: copy today's class into `NightLogSchemaV1` as a nested type so V1 stays
+// frozen, add `NightLogSchemaV2` with the new model, and add a V1 → V2 stage below. The hosted test
+// `NightLogStorageTests` opens a store from before versioning; keep it passing.
+
+enum NightLogSchemaV1: VersionedSchema {
+    static let versionIdentifier = Schema.Version(1, 0, 0)
+    static var models: [any PersistentModel.Type] { [NightLogEntry.self] }
+}
+
+enum NightLogMigrationPlan: SchemaMigrationPlan {
+    static var schemas: [any VersionedSchema.Type] { [NightLogSchemaV1.self] }
+    static var stages: [MigrationStage] { [] }
 }

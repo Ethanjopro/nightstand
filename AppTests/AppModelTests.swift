@@ -1,4 +1,5 @@
 import Foundation
+import SwiftData
 import Testing
 import NightstandCore
 @testable import Nightstand
@@ -364,5 +365,38 @@ struct ReviewPromptTests {
         h.model.markMorningSeen()
         #expect(!h.model.asksForReview)
         #expect(h.model.state.preferences.lastReviewPromptVersion == nil)
+    }
+}
+
+@Suite("Keeper's log storage", .serialized)
+@MainActor
+struct NightLogStorageTests {
+    func night(_ day: Int) -> NightResult {
+        let start = Date(timeIntervalSince1970: 1_792_600_000 + Double(day) * 86_400)
+        let window = NightWindow(start: start, end: start.addingTimeInterval(8 * 3600))
+        return NightResult(id: UUID(), key: NightKey(year: 2026, month: 10, day: day), window: window,
+                           litAt: window.start, endedAt: window.end, shipName: "Marigold", totalUsage: 0,
+                           peakLamp: .steady, coverage: 1, outcome: .clearNight, litLate: false, endedEarly: false,
+                           shipsArrived: 1, streakAfter: day, isNewBest: false, missedNightsBefore: 0, newPieceIDs: [])
+    }
+
+    /// Stage 1 wrote the log with a plain `Schema([NightLogEntry.self])`. The versioned container must
+    /// open that same file with every page, not fall back to an empty in-memory log.
+    @Test func aLogFromBeforeVersioningKeepsEveryPage() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("log-\(UUID().uuidString).store")
+        let nights = [night(20), night(21)]
+        do {
+            let schema = Schema([NightLogEntry.self])
+            let old = try ModelContainer(for: schema, configurations: ModelConfiguration(schema: schema, url: url, cloudKitDatabase: .none))
+            let context = ModelContext(old)
+            for n in nights { NightLogStore.record(n, in: context) }
+        }
+        let reopened = ModelContext(NightLogStore.makeContainer(storeURL: url))
+        let ids = try reopened.fetch(FetchDescriptor<NightLogEntry>()).map(\.id)
+        #expect(Set(ids) == Set(nights.map(\.id)))
+
+        NightLogStore.record(night(22), in: reopened)
+        let again = ModelContext(NightLogStore.makeContainer(storeURL: url))
+        #expect(try again.fetchCount(FetchDescriptor<NightLogEntry>()) == 3, "and it keeps writing to the same file")
     }
 }
