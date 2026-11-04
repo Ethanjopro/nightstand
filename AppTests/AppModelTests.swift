@@ -321,3 +321,48 @@ struct BuildChannelTests {
         #expect(BuildChannel.testFlight.allowsDebugTools && BuildChannel.xcode.allowsDebugTools)
     }
 }
+
+@Suite("Review moment in the app", .serialized)
+@MainActor
+struct ReviewPromptTests {
+    init() { NightLogRecorder.sink = nil }
+
+    /// A real, on-time night that brought the harbour to `ships`.
+    func realMorning(_ h: Harness, ships: Int) {
+        let window = NightWindow(start: h.clock.now.addingTimeInterval(-8 * 3600), end: h.clock.now)
+        let result = NightResult(id: UUID(), key: NightKey(year: 2026, month: 11, day: 3), window: window,
+                                 litAt: window.start, endedAt: window.end, shipName: "Marigold", totalUsage: 0,
+                                 peakLamp: .steady, coverage: 1, outcome: .clearNight, litLate: false, endedEarly: false,
+                                 shipsArrived: 1, streakAfter: 3, isNewBest: false, missedNightsBefore: 0, newPieceIDs: [])
+        h.store.update {
+            $0.unseenMorning = result
+            $0.progress.shipsDocked = ships
+        }
+        h.model.reload()
+    }
+
+    @Test func theThirdShipAsksOncePerVersion() {
+        let h = Harness()
+        realMorning(h, ships: 3)
+        h.model.markMorningSeen()
+        #expect(h.model.asksForReview)
+        #expect(h.model.state.preferences.lastReviewPromptVersion != nil)
+
+        h.model.asksForReview = false
+        realMorning(h, ships: 10)
+        h.model.markMorningSeen()
+        #expect(!h.model.asksForReview, "already asked in this version")
+    }
+
+    @Test func aPracticeMorningNeverAsks() async throws {
+        let h = Harness()
+        h.store.update { $0.progress.shipsDocked = 2 }
+        h.model.reload()
+        let night = try await h.lightNight()
+        h.passWakeUp(of: night)
+        await h.model.refresh()
+        h.model.markMorningSeen()
+        #expect(!h.model.asksForReview)
+        #expect(h.model.state.preferences.lastReviewPromptVersion == nil)
+    }
+}

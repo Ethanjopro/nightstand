@@ -222,6 +222,19 @@ struct SettingsView: View {
                 .contentShape(Rectangle())
             }
             .font(DS.Shell.ui(.body))
+            ForEach(AppLinks.aboutRows, id: \.self) { row in
+                Link(destination: row.url) {
+                    HStack {
+                        Text(row.title).foregroundStyle(DS.Color.moonlight)
+                        Spacer()
+                        Image(systemName: "arrow.up.right")
+                            .font(.footnote.weight(.semibold))
+                            .foregroundStyle(DS.Shell.secondary)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .font(DS.Shell.ui(.body))
+            }
         } footer: {
             Text(versionText)
                 .font(DS.Shell.ui(.footnote, weight: .regular))

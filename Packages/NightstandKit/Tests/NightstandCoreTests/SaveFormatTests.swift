@@ -55,6 +55,24 @@ struct SaveFormatTests {
         #expect(loaded.recentNights.isEmpty)
     }
 
+    @Test func preferencesFromBeforeTheReviewPromptLoad() throws {
+        let store = tempStore()
+        var state = grownState
+        state.preferences = Preferences(soundEnabled: false, showsDebugMenu: true)
+        var file = try json(state)
+        var prefs = try #require(file["preferences"] as? [String: Any])
+        prefs.removeValue(forKey: "lastReviewPromptVersion")
+        file["preferences"] = prefs
+        try write(file, to: store)
+
+        let loaded = store.load()
+        #expect(loaded.preferences.lastReviewPromptVersion == nil)
+        #expect(!loaded.preferences.soundEnabled && loaded.preferences.showsDebugMenu, "the other choices survive")
+
+        store.update { $0.preferences.lastReviewPromptVersion = "1.0.0" }
+        #expect(store.load().preferences.lastReviewPromptVersion == "1.0.0")
+    }
+
     @Test func newerFileWithUnknownFieldsAndValuesStillLoads() throws {
         let store = tempStore()
         var file = try json(grownState)

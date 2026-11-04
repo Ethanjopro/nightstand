@@ -31,6 +31,8 @@ final class AppModel {
     private(set) var liveActivitiesEnabled = true
     /// Xcode, TestFlight or the App Store: decides whether the debug tools exist at all.
     private(set) var channel: BuildChannel
+    /// A morning just earned the one rating request (`ReviewMoment`); Home asks once it's showing.
+    var asksForReview = false
 
     let store: SharedStore
     let simulated: SimulatedDetector
@@ -293,8 +295,18 @@ final class AppModel {
     }
 
     func markMorningSeen() {
+        if let result = state.unseenMorning { claimReviewMoment(for: result) }
         state = store.update { engine.markMorningSeen(&$0) }
         reloadWidgets()
+    }
+
+    /// A happy milestone morning, the first of this version: remember it, and let Home ask.
+    private func claimReviewMoment(for result: NightResult) {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
+        guard ReviewMoment.isNow(result: result, progress: state.progress,
+                                 lastAskedVersion: state.preferences.lastReviewPromptVersion, version: version) else { return }
+        state = store.update { $0.preferences.lastReviewPromptVersion = version }
+        asksForReview = true
     }
 
     func updateSchedule(_ schedule: SleepSchedule) {

@@ -55,6 +55,12 @@ public enum GameConstants {
     /// this close.
     public static let liveActivityRestartMargin: TimeInterval = 5 * 60
 
+    // MARK: App Store
+
+    /// A rating is asked for on the happy morning the harbour reaches one of these sizes, at most
+    /// once per app version (`ReviewMoment`).
+    public static let reviewMilestones: Set<Int> = [3, 10, 30]
+
     // MARK: Debug
 
     /// Fast-forward nights: one real minute plays one hour of the night.

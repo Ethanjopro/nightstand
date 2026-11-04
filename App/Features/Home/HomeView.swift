@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 import NightstandCore
 import NightstandScenes
@@ -11,6 +12,7 @@ import NightstandScenes
 /// sweeps, and the screen goes to black as the night begins.
 struct HomeView: View {
 
+    @Environment(\.requestReview) private var requestReview
     @Environment(AppModel.self) private var model
     @Environment(Router.self) private var router
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -49,6 +51,14 @@ struct HomeView: View {
             }
         }
         .onAppear { Feel.prepare() }
+        .task(id: model.asksForReview) {
+            // A moment after the morning gives way to Home, never over the ceremony itself.
+            guard model.asksForReview else { return }
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled else { return }
+            model.asksForReview = false
+            requestReview()
+        }
     }
 
     // MARK: Layers

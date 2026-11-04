@@ -16,14 +16,17 @@ public struct Preferences: Codable, Hashable, Sendable {
     public var screenTimeConfigured: Bool
     /// Show the debug menu entry point outside DEBUG builds.
     public var showsDebugMenu: Bool
+    /// The app version that last asked for an App Store rating (each version asks at most once).
+    public var lastReviewPromptVersion: String?
 
     public init(soundEnabled: Bool = true, hapticsEnabled: Bool = true, detectorMode: DetectorMode = .automatic,
-                screenTimeConfigured: Bool = false, showsDebugMenu: Bool = false) {
+                screenTimeConfigured: Bool = false, showsDebugMenu: Bool = false, lastReviewPromptVersion: String? = nil) {
         self.soundEnabled = soundEnabled
         self.hapticsEnabled = hapticsEnabled
         self.detectorMode = detectorMode
         self.screenTimeConfigured = screenTimeConfigured
         self.showsDebugMenu = showsDebugMenu
+        self.lastReviewPromptVersion = lastReviewPromptVersion
     }
 }
 
@@ -85,7 +88,8 @@ extension Preferences {
             hapticsEnabled: (try? c.decodeIfPresent(Bool.self, forKey: .hapticsEnabled)) ?? defaults.hapticsEnabled,
             detectorMode: (try? c.decodeIfPresent(DetectorMode.self, forKey: .detectorMode)) ?? defaults.detectorMode,
             screenTimeConfigured: (try? c.decodeIfPresent(Bool.self, forKey: .screenTimeConfigured)) ?? defaults.screenTimeConfigured,
-            showsDebugMenu: (try? c.decodeIfPresent(Bool.self, forKey: .showsDebugMenu)) ?? defaults.showsDebugMenu
+            showsDebugMenu: (try? c.decodeIfPresent(Bool.self, forKey: .showsDebugMenu)) ?? defaults.showsDebugMenu,
+            lastReviewPromptVersion: (try? c.decodeIfPresent(String.self, forKey: .lastReviewPromptVersion)) ?? defaults.lastReviewPromptVersion
         )
     }
 }
