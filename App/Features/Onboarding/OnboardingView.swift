@@ -21,7 +21,13 @@ struct OnboardingView: View {
         case welcome, window, standBy, screenTime
     }
 
-    @State private var step: Step = .welcome
+    @State private var step: Step = {
+        #if DEBUG
+        // Showcase launches open a later page directly (`-showcase fresh -screen standBy`).
+        if let screen = Showcase.screen, let step = Step.allCases.first(where: { "\($0)" == screen }) { return step }
+        #endif
+        return .welcome
+    }()
     @State private var movingForward = true
     @State private var schedule = SleepSchedule()
 

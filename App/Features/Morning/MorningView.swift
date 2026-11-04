@@ -376,7 +376,7 @@ enum MorningCopy {
             stats.append(MorningStat(value: progress.bestStreak, label: "best run"))
         }
         if progress.shipsDocked > 0 {
-            stats.append(MorningStat(value: progress.shipsDocked, label: progress.shipsDocked == 1 ? "ship in the harbor" : "ships in the harbor"))
+            stats.append(MorningStat(value: progress.shipsDocked, label: "in the harbor"))
         }
         return stats
     }

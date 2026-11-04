@@ -43,6 +43,10 @@ struct SceneCamera {
 }
 
 extension SceneCamera {
+    /// The right edge portrait frames keep in view: the windmill's sails reach +104, and a
+    /// half-cut building at the edge reads as a mistake.
+    static let villageEdge: CGFloat = 112
+
     /// The night painting. Wide (Lock Screen band, StandBy): a low horizon, the lighthouse at
     /// ~70% across, open sky on the left for the clock. Tall/square (in-app portrait): the clock
     /// sits in the upper sky and the world below.
@@ -53,8 +57,9 @@ extension SceneCamera {
             let scale = h * 0.375 / 100
             return SceneCamera(size: size, scale: scale, origin: CGPoint(x: w * 0.78, y: h * 0.715))
         }
-        let scale = min(w / 340, h * 0.3 / 100)
-        return SceneCamera(size: size, scale: scale, origin: CGPoint(x: w * 0.74, y: h * 0.64))
+        // The village reaches the windmill's sails (+104): keep them in frame with a little air.
+        let scale = min(w / 373, h * 0.3 / 100)
+        return SceneCamera(size: size, scale: scale, origin: CGPoint(x: w - Self.villageEdge * scale, y: h * 0.64))
     }
 
     /// The world as a little diorama: harbor, lighthouse and village all in frame, from a
@@ -63,11 +68,12 @@ extension SceneCamera {
         let w = size.width, h = size.height
         if w / max(h, 1) < 0.8 {
             // Portrait: the home screen, full-bleed. The world spans the width, from the breakwater
-            // light (x −254) to the windmill's sails (+104), and the horizon sits low (64%), so the
-            // lamp lands near the middle, the harbor below it, and near water under the lamp
-            // control. The sky above is the header's. Widgets and the world view are never this tall.
-            let scale = w / 358
-            return SceneCamera(size: size, scale: scale, origin: CGPoint(x: 254 * scale, y: h * 0.64))
+            // light (x −254) to just past the windmill's sails (+104), and the horizon sits low
+            // (64%), so the lamp lands near the middle, the harbor below it, and near water under
+            // the lamp control. The sky above is the header's. Widgets and the world view are never
+            // this tall.
+            let scale = w / (256 + Self.villageEdge)
+            return SceneCamera(size: size, scale: scale, origin: CGPoint(x: 256 * scale, y: h * 0.64))
         }
         // The heart of the world — cove, lighthouse, village — spans x −200…+100 and y −145…+55.
         // Fit that, then let wide frames show more sea on the left.
@@ -86,7 +92,7 @@ extension SceneCamera {
         let w = size.width, h = size.height
         if w / max(h, 1) < 1 {
             let scale = w / 372
-            return SceneCamera(size: size, scale: scale, origin: CGPoint(x: w * 0.755, y: h * 0.5))
+            return SceneCamera(size: size, scale: scale, origin: CGPoint(x: w - Self.villageEdge * scale, y: h * 0.5))
         }
         let scale = min(h * 0.40 / 100, w / 520)
         return SceneCamera(size: size, scale: scale, origin: CGPoint(x: w * 0.68, y: h * 0.66))

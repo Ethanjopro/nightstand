@@ -43,6 +43,9 @@ shot() {
 }
 
 shot onboarding fresh "" 6
+shot onboarding-window fresh window
+shot onboarding-standby fresh standBy 6
+shot onboarding-screentime fresh screenTime
 shot home grown
 shot night night
 shot morning morning "" 12

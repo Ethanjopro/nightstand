@@ -26,8 +26,18 @@ struct WorldView: View {
                     if !record.isEmpty { built }
                 }
                 .padding(.horizontal, 24)
-                .padding(.top, 20)
+                .padding(.top, 20 + DS.Morning.cardRadius * 0.6)
                 .padding(.bottom, 48)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                // The page rises over the painting with the morning card's rounded edge: a clean
+                // line, where a fade from dark sea into cream went muddy in between.
+                .background(
+                    UnevenRoundedRectangle(topLeadingRadius: DS.Morning.cardRadius, topTrailingRadius: DS.Morning.cardRadius,
+                                           style: .continuous)
+                        .fill(DS.Morning.paper)
+                        .shadow(color: DS.Morning.ink.opacity(0.22), radius: 18, y: -4)
+                )
+                .padding(.top, -DS.Morning.cardRadius)
             }
         }
         .scrollBounceBehavior(.basedOnSize)
@@ -55,11 +65,6 @@ struct WorldView: View {
         }
         .containerRelativeFrame(.vertical) { height, _ in height * 0.5 }
         .clipped()
-        // A soft edge into the paper, like mist rather than a frame.
-        .overlay(alignment: .bottom) {
-            LinearGradient(colors: [.clear, DS.Morning.paper], startPoint: .top, endPoint: .bottom)
-                .frame(height: 36)
-        }
         .accessibilityElement()
         .accessibilityLabel(HomeCopy.worldDescription(model.world))
     }
