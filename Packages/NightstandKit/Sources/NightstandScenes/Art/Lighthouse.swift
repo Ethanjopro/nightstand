@@ -70,8 +70,8 @@ enum Lighthouse {
         return p
     }()
 
-    /// The painting for a lamp level. The lit glass is drawn by the light layer on top, so a
-    /// dark lamp simply leaves the glass dim.
+    /// The painting for a lamp level. The glass carries the level (bright, one amber pane, both
+    /// amber, dark); the beam and halo are drawn beneath by `LampLight`.
     static func painting(lamp: LampLevel, palette: ScenePalette) -> Painting {
         var p = Painting()
         let dark = lamp == .dark && palette.isNight

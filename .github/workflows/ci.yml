@@ -55,3 +55,9 @@ jobs:
           xcodebuild -project Nightstand.xcodeproj -scheme "Nightstand Device"
           -destination 'generic/platform=iOS Simulator'
           -derivedDataPath build/DD build
+      # What gets archived for TestFlight and the App Store: optimized, no DEBUG, device SDK.
+      - name: Build (Device Release, unsigned)
+        run: >
+          xcodebuild -project Nightstand.xcodeproj -scheme "Nightstand Device"
+          -configuration "Device Release" -destination 'generic/platform=iOS'
+          -derivedDataPath build/DD CODE_SIGNING_ALLOWED=NO build
