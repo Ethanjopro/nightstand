@@ -8,6 +8,8 @@ struct NightstandApp: App {
     @State private var model: AppModel
     /// The keeper's log (SwiftData). App-only; game rules never depend on it (D-05).
     private let logContainer: ModelContainer
+    /// Finishes tip transactions that complete outside the tip sheet (D-27).
+    private let tipTransactions = TipJar.finishTransactionsAsTheyArrive()
 
     init() {
         // The log must be listening before anything can resolve a night, so the very first morning is

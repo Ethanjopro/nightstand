@@ -270,3 +270,15 @@ StandBy is the main feature, so before the first device test:
 - **Tested** in Core (times, DST, long windows, small-hours bedtimes) and with a fake scheduler in
   `AppTests`. The permission prompt itself needs a device: Simulator touches inside sheets dismiss
   them in this setup.
+
+### D-27 · Free, with an optional tip jar
+- **Nothing for sale.** Three consumable tips (`<bundle id>.tip.small/.medium/.large`: "A cup of tea",
+  "A can of lamp oil", "A fresh coat of paint") that unlock nothing. Every player gets the same game,
+  which keeps tips inside App Review guideline 3.1.1 and keeps the app's promise of no pressure.
+- **Where.** Settings → "Support the keeper": one line of why, three prices from the App Store, and
+  a thank-you after. Every transaction is finished, in the sheet or by a listener started at launch.
+- **Testing.** `Config/Tips.storekit` is attached to the Nightstand scheme's run action, so running
+  from Xcode sells local tips. Hosted tests check the product IDs against that file; `SKTestSession`
+  never took over from the sandbox inside hosted tests here (storekitd logs "Initialized with
+  server Sandbox"), and XcodeGen can't attach the file to the test action, so the purchase itself
+  is checked from Xcode and in TestFlight's sandbox.

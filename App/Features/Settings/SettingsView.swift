@@ -13,6 +13,7 @@ struct SettingsView: View {
     /// The schedule being edited. nil means "show what is saved". An invalid draft stays on screen
     /// (so the dial doesn't snap back under the player's finger) but is never saved.
     @State private var draft: SleepSchedule?
+    @State private var showsTips = false
     @State private var showsScreenTimeSetup = false
     /// nil until first asked; see `screenTime`.
     @State private var screenTimeStatus: ScreenTimeStatus?
@@ -31,6 +32,7 @@ struct SettingsView: View {
                 feelSection
                 screenTimeSection
                 if model.allowsDebugTools { advancedSection }
+                supportSection
                 aboutSection
             }
             .listStyle(.insetGrouped)
@@ -59,6 +61,7 @@ struct SettingsView: View {
         }
         .onDisappear { commitSchedule() }
         .sheet(isPresented: $showsScreenTimeSetup, onDismiss: refreshScreenTime) { screenTimeSheet }
+        .sheet(isPresented: $showsTips) { TipJarView() }
         .onAppear(perform: refreshScreenTime)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshScreenTime() }
@@ -224,6 +227,26 @@ struct SettingsView: View {
         } footer: {
             Text("Automatic uses Screen Time on a real iPhone. Simulated lets you trigger the lamp yourself from the debug menu.")
                 .font(DS.Shell.ui(.footnote, weight: .regular))
+        }
+        .listRowBackground(DS.Shell.card)
+    }
+
+    /// Optional tips (D-27). Nothing is unlocked by them.
+    private var supportSection: some View {
+        Section {
+            Button {
+                showsTips = true
+            } label: {
+                HStack {
+                    Text("Support the keeper").foregroundStyle(DS.Color.moonlight)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(DS.Shell.secondary)
+                }
+                .contentShape(Rectangle())
+            }
+            .font(DS.Shell.ui(.body))
         }
         .listRowBackground(DS.Shell.card)
     }

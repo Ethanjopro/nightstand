@@ -164,6 +164,8 @@ schemes:
         Nightstand: all
     run:
       config: Debug
+      # Local tips when run from Xcode (Settings → Support the keeper); real builds use the App Store.
+      storeKitConfiguration: Config/Tips.storekit
     test:
       config: Debug
       gatherCoverageData: true
