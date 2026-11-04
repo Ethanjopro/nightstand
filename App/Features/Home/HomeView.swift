@@ -34,7 +34,7 @@ struct HomeView: View {
     /// App Store builds never show them (D-25).
     static func showsDebug(_ model: AppModel) -> Bool {
         #if DEBUG
-        true
+        Showcase.preset == nil   // screenshots show the app as players see it
         #else
         model.allowsDebugTools && model.state.preferences.showsDebugMenu
         #endif

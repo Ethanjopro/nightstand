@@ -69,7 +69,33 @@ and compiles against the device SDK, but can only be exercised on a device (Stag
 - 🔶 **LiveActivityIntent from a locked phone, and from a bedtime Shortcuts automation.**
 - 🔶 **Fallback.** If the Live Activity can't last the night: widgets ("Night Clock" in StandBy) plus in-app mode. The scene code is shared, so this is a swap, not a rewrite.
 
-## How to run
+## Stage 3 — release (Ethan)
+
+Built and ready: debug tools only in Xcode and TestFlight builds (D-25), an opt-in bedtime reminder
+(D-26), optional tips (D-27), larger-text support, the UI review fixes
+([ui-review.md](docs/decisions/ui-review.md)), version 1.0.0, and a Release build check in CI.
+Problems found on the device in Stage 2 come first.
+
+1. **Join the Apple Developer Program** and put the paid Team ID in `Config/Local.xcconfig`.
+2. **Request Family Controls (Distribution)** for both `com.ethanjones.nightstand` and
+   `com.ethanjones.nightstand.monitor` (developer.apple.com → Account → Request Capability). Do this
+   first: approval can take weeks, and TestFlight builds with Screen Time wait on it.
+3. **Create the app in App Store Connect.** The name check happens here; candidates are in
+   [listing.md](docs/release/listing.md).
+4. **Sign the Paid Apps Agreement** and set up tax and banking. Tips need it even in a free app.
+5. **Create the three tips** (consumables, IDs and names in listing.md), each with a review
+   screenshot of the tip sheet run from Xcode.
+6. **Host the privacy policy and help page** ([privacy-policy.md](docs/release/privacy-policy.md),
+   [support.md](docs/release/support.md)). Paste their URLs, a feedback email and, once assigned,
+   the App Store ID into `App/Core/AppLinks.swift`; the About rows appear only when filled in.
+7. **Screenshots:** `scripts/app-store-screenshots.sh` → `build/appstore/` (6.9″, the one size
+   required).
+8. **TestFlight.** Archive the **"Nightstand Device"** scheme (Device Release), the only one with
+   Family Controls. Bump `CURRENT_PROJECT_VERSION` in `project.yml` (then `xcodegen generate`) for
+   every upload. Internal testers first, then external testers for a week of real nights.
+9. **Submit** with the review notes from listing.md.
+
+
 
 CI (GitHub Actions, `.github/workflows/ci.yml`): package tests on every push to `main`; the full
 build of both schemes plus app tests on pull requests, or on demand with `gh workflow run ci.yml`.
@@ -80,6 +106,10 @@ xcodebuild -scheme Nightstand -destination 'platform=iOS Simulator,name=iPhone 1
 cd Packages/NightstandKit && swift test              # fast Core + Scenes tests on macOS
 cd Packages/NightstandKit && swift run SceneRenderer # PNGs of every scene → renders/
 ```
+
+`scripts/showcase.sh [out] [content-size]` captures every screen with no taps (DEBUG showcase
+launches on a throwaway store; see `App/Features/Debug/Showcase.swift`), for UI review and Dynamic
+Type checks.
 
 In the Simulator, open the debug menu (bug icon on the home screen) for:
 - **Fast-forward a night** (1 min = 1 h), which plays a whole night in 8 minutes;

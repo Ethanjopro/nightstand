@@ -6,7 +6,8 @@ import NightstandScenes
 // Renders every scene to PNG so the art can be reviewed without a simulator:
 //   swift run SceneRenderer [output-dir] [group ...]
 // Groups: audit night lamps waiting morning diorama glyph icon (default: all), plus "probe"
-// (live caption formats and the .still/.animated paths, for spot checks).
+// (live caption formats and the .still/.animated paths, for spot checks) and "store" (the StandBy
+// frames for App Store screenshots, used by scripts/app-store-screenshots.sh).
 // Night scenes are rendered twice: full colour, and through .standByNightMode() ("-red").
 
 @MainActor
@@ -49,6 +50,15 @@ func main() {
     func both(_ config: NightSceneConfiguration, _ size: CGSize, _ name: String) {
         render(NightSceneView(config), size: size, to: file(name))
         render(NightSceneView(config).standByNightMode(), size: size, to: file(name + "-red"))
+    }
+
+    if groups.contains("store") {
+        // StandBy doesn't run in the Simulator, so its App Store frames (6.9″ landscape, 2868×1320 px,
+        // no alpha) come from the very view the Live Activity draws.
+        let store = CGSize(width: 1434, height: 660)
+        let config = night(WorldSnapshot.lighthouse(ships: 14))
+        render(NightSceneView(config), size: store, opaque: true, to: file("store-standby"))
+        render(NightSceneView(config).standByNightMode(), size: store, opaque: true, to: file("store-standby-red"))
     }
 
     if groups.contains("night") {
