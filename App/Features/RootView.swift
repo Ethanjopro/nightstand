@@ -36,6 +36,14 @@ struct RootView: View {
             if url.host == "world", model.state.hasOnboarded { router.sheet = .world }
             Task { await model.handle(url) }
         }
+        #if DEBUG
+        .task {
+            // Showcase launches (`-screen settings`) open a sheet without a tap.
+            if let screen = Showcase.screen, model.state.hasOnboarded {
+                router.sheet = AppSheet(rawValue: screen == "tips" ? "settings" : screen)
+            }
+        }
+        #endif
         .sheet(item: Binding(get: { router.sheet }, set: { router.sheet = $0 })) { sheet in
             Group {
                 switch sheet {
@@ -48,6 +56,7 @@ struct RootView: View {
             }
             .environment(model)
             .environment(router)
+            .dynamicTypeSize(...DS.largestText)
         }
     }
 }

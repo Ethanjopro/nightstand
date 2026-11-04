@@ -31,6 +31,10 @@ enum DS {
         static func clock(_ size: CGFloat) -> SwiftUI.Font { .system(size: size, weight: .medium, design: .rounded).monospacedDigit() }
     }
 
+    /// The largest text size the app follows (AX3). Past it these layouts break; checked at every
+    /// size with scripts/showcase.sh. Sheets don't inherit it, so each sheet applies it too.
+    static let largestText = DynamicTypeSize.accessibility3
+
     enum Motion {
         static let gentle = Animation.easeInOut(duration: 0.6)
         static let lampUp = Animation.easeOut(duration: 1.2)

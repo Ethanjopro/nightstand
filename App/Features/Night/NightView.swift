@@ -9,6 +9,7 @@ import NightstandScenes
 /// It asks nothing of the player (the ideal night has no phone use): no sound, no prompts,
 /// no badges. A tap brings up two faint controls for a few seconds; otherwise nothing.
 struct NightView: View {
+    @ScaledMetric(relativeTo: .subheadline) private var noticeSize: CGFloat = 14
     var night: ActiveNight
 
     @Environment(AppModel.self) private var model
@@ -129,7 +130,7 @@ struct NightView: View {
         if let notice = model.notice {
             let visible = controlsVisible || voiceOver
             Text(notice)
-                .font(DS.Font.label(14))
+                .font(DS.Font.label(noticeSize))
                 .foregroundStyle(DS.Night.controlInk)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 420)
@@ -210,13 +211,14 @@ extension DS.Night {
 
 /// A faint, tappable label on the night: barely there, readable when wanted.
 private struct NightControlButton: View {
+    @ScaledMetric(relativeTo: .body) private var titleSize: CGFloat = 15
     var title: String
     var action: () -> Void
 
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(DS.Font.label(15))
+                .font(DS.Font.label(titleSize))
                 .foregroundStyle(DS.Night.controlInk)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 10)

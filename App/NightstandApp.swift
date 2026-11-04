@@ -15,12 +15,19 @@ struct NightstandApp: App {
         // The log must be listening before anything can resolve a night, so the very first morning is
         // written down: `model.refresh()` (from `.task`, scene activation, or a LiveActivityIntent that
         // launches the app in the background) is what calls `NightLogRecorder.record`.
-        let container = NightLogStore.makeContainer()
-        NightLogRecorder.sink = { result in
+        var container = NightLogStore.makeContainer()
+        var store = SharedStore.shared
+        #if DEBUG
+        if let showcase = Showcase.store {
+            container = NightLogStore.makeContainer(storeURL: Showcase.logURL)
+            store = showcase
+        }
+        #endif
+        NightLogRecorder.sink = { [container] result in
             NightLogStore.record(result, in: container.mainContext)
         }
         // A device that already has nights in the shared state starts with a filled book.
-        NightLogStore.backfillIfEmpty(from: SharedStore.shared.load().recentNights, in: container.mainContext)
+        NightLogStore.backfillIfEmpty(from: store.load().recentNights, in: container.mainContext)
         logContainer = container
 
         // Created (and registered as the intent's LampService) at process launch, so a
@@ -32,6 +39,7 @@ struct NightstandApp: App {
         WindowGroup {
             RootView()
                 .environment(model)
+                .dynamicTypeSize(...DS.largestText)
                 .task { await model.refresh() }
                 .onChange(of: scenePhase) { _, phase in
                     if phase == .active { Task { await model.refresh() } }

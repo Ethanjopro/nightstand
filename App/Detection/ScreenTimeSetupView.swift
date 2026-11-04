@@ -28,6 +28,7 @@ struct ScreenTimeSetupView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .title) private var titleSize: CGFloat = 30
     @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
+    @ScaledMetric(relativeTo: .callout) private var skipSize: CGFloat = 16
 
     @State private var selection = FamilyActivitySelection()
     @State private var showsPicker = false
@@ -123,7 +124,7 @@ struct ScreenTimeSetupView: View {
                 // In Settings the primary button already is the way out when Screen Time can't run.
                 if !(context == .settings && step == .unavailable) {
                     Button(skipTitle) { onFinished(false) }
-                        .font(DS.Font.label(16))
+                        .font(DS.Font.label(skipSize))
                         .foregroundStyle(DS.Color.mist)
                         .frame(minHeight: 44)
                         .disabled(isWorking)
@@ -248,6 +249,7 @@ private struct SetupLampGlow: View {
 }
 
 private struct SetupPromiseRow: View {
+    @ScaledMetric(relativeTo: .callout) private var textSize: CGFloat = 16
     let symbol: String
     let text: String
 
@@ -259,7 +261,7 @@ private struct SetupPromiseRow: View {
                 .frame(width: 28)
                 .accessibilityHidden(true)
             Text(text)
-                .font(DS.Font.label(16))
+                .font(DS.Font.label(textSize))
                 .foregroundStyle(DS.Color.moonlight)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -269,6 +271,7 @@ private struct SetupPromiseRow: View {
 
 /// Moonlight on black, not lamp gold: gold stays for light.
 private struct SetupPrimaryButton: View {
+    @ScaledMetric(relativeTo: .headline) private var titleSize: CGFloat = 18
     let title: String
     var isBusy = false
     let action: () -> Void
@@ -279,7 +282,7 @@ private struct SetupPrimaryButton: View {
                 Text(title).opacity(isBusy ? 0 : 1)
                 if isBusy { ProgressView().tint(DS.Color.night) }
             }
-            .font(DS.Font.label(18, weight: .semibold))
+            .font(DS.Font.label(titleSize, weight: .semibold))
             .foregroundStyle(DS.Color.night)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(DS.Color.moonlight, in: Capsule())

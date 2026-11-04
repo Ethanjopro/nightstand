@@ -224,6 +224,7 @@ private struct MorningCard: View {
     @ScaledMetric(relativeTo: .body) private var storySize: CGFloat = 20
     @ScaledMetric(relativeTo: .footnote) private var metaSize: CGFloat = 13
     @ScaledMetric(relativeTo: .title3) private var statSize: CGFloat = 24
+    @ScaledMetric(relativeTo: .headline) private var buttonSize: CGFloat = 17
 
     private let padding: CGFloat = 28
     private let buttonArea: CGFloat = 52 + 28 + 20
@@ -240,10 +241,10 @@ private struct MorningCard: View {
 
             Button(action: onGoodMorning) {
                 Text("Good morning")
-                    .font(DS.Font.label(17, weight: .semibold))
+                    .font(DS.Font.label(buttonSize, weight: .semibold))
                     .foregroundStyle(DS.Morning.paper)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 52)
+                    .frame(minHeight: 52)
                     .background(DS.Morning.ink, in: Capsule())
                     .contentShape(Capsule())
             }

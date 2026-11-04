@@ -81,6 +81,8 @@ struct ScheduleDial: View {
         }
         .minimumScaleFactor(0.7)
         .lineLimit(1)
+        // It lives inside a ring of fixed size; the pickers below are the way in at large sizes.
+        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
         .accessibilityElement(children: .combine)
     }
 
@@ -176,6 +178,7 @@ struct ScheduleEditor: View {
     var dialSize: CGFloat = 230
     /// True while the dial is being dragged (see `ScheduleDial.isDragging`).
     @Binding var isDragging: Bool
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(schedule: Binding<SleepSchedule>, haptics: Bool = true, dialSize: CGFloat = 230, isDragging: Binding<Bool> = .constant(false)) {
         _schedule = schedule
@@ -188,7 +191,9 @@ struct ScheduleEditor: View {
         VStack(spacing: 22) {
             ScheduleDial(schedule: $schedule, size: dialSize, haptics: haptics, isDragging: $isDragging)
 
-            HStack(spacing: 12) {
+            // Side by side, or stacked once the text is too large for two columns.
+            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
+            layout {
                 timeField("Bedtime", symbol: "moon.fill", time: $schedule.bedtime)
                 timeField("Wake up", symbol: "sunrise.fill", time: $schedule.wake)
             }

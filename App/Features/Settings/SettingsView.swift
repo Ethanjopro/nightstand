@@ -60,8 +60,13 @@ struct SettingsView: View {
             commitSchedule()
         }
         .onDisappear { commitSchedule() }
-        .sheet(isPresented: $showsScreenTimeSetup, onDismiss: refreshScreenTime) { screenTimeSheet }
-        .sheet(isPresented: $showsTips) { TipJarView() }
+        .sheet(isPresented: $showsScreenTimeSetup, onDismiss: refreshScreenTime) {
+            screenTimeSheet.dynamicTypeSize(...DS.largestText)
+        }
+        .sheet(isPresented: $showsTips) { TipJarView().dynamicTypeSize(...DS.largestText) }
+        #if DEBUG
+        .task { if Showcase.screen == "tips" { showsTips = true } }
+        #endif
         .onAppear(perform: refreshScreenTime)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { refreshScreenTime() }

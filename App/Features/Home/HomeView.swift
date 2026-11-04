@@ -28,6 +28,7 @@ struct HomeView: View {
     @ScaledMetric(relativeTo: .subheadline) private var sublineSize: CGFloat = 14
     @ScaledMetric(relativeTo: .callout) private var availabilitySize: CGFloat = 16
     @ScaledMetric(relativeTo: .footnote) private var scheduleSize: CGFloat = 13
+    @ScaledMetric(relativeTo: .caption) private var hintSize: CGFloat = 12
 
     /// Debug entry points appear in DEBUG builds, or in TestFlight when the tester turned them on.
     /// App Store builds never show them (D-25).
@@ -162,13 +163,13 @@ struct HomeView: View {
                     .font(DS.Font.label(availabilitySize))
                 if case .ready(let window) = availability, let hint = StandByGuide.lightingHint(window: window, now: now) {
                     Text(hint)
-                        .font(DS.Font.label(12))
+                        .font(DS.Font.label(hintSize))
                         .opacity(0.75)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if debugFastForward {
                     Text("Debug · hold for a fast-forward night")
-                        .font(DS.Font.label(12))
+                        .font(DS.Font.label(hintSize))
                         .opacity(0.7)
                 }
                 Button {
@@ -176,6 +177,8 @@ struct HomeView: View {
                 } label: {
                     Text(HomeCopy.scheduleLine(model.state.schedule, near: now))
                         .font(DS.Font.label(scheduleSize))
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
                         .opacity(0.75)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 10)
@@ -217,6 +220,7 @@ struct HomeView: View {
 /// Press and hold ≈0.9 s: a gold ring fills while the lamp gathers light and the haptics rise.
 /// Letting go early unwinds it gently. VoiceOver gets the same thing as one action.
 private struct HomeLampControl: View {
+    @ScaledMetric(relativeTo: .footnote) private var nudgeSize: CGFloat = 13
     var enabled: Bool
     var unavailableHint: String
     var onIgnite: () -> Void
@@ -259,7 +263,7 @@ private struct HomeLampControl: View {
         .overlay(alignment: .top) {
             if nudge {
                 Text("Keep holding")
-                    .font(DS.Font.label(13))
+                    .font(DS.Font.label(nudgeSize))
                     .fixedSize()
                     .offset(y: -28)
                     .transition(.opacity)
@@ -447,13 +451,14 @@ struct HomeCircleButton: View {
 
 /// A notice from the model (e.g. Live Activities are off). Cream on anything, dismissable.
 private struct HomeNoticeBanner: View {
+    @ScaledMetric(relativeTo: .subheadline) private var textSize: CGFloat = 14
     var text: String
     var onDismiss: () -> Void
 
     var body: some View {
         HStack(alignment: .top, spacing: 10) {
             Text(text)
-                .font(DS.Font.label(14))
+                .font(DS.Font.label(textSize))
                 .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onDismiss) {

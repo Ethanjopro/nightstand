@@ -20,7 +20,12 @@ enum AppPhase: Equatable {
 @MainActor
 @Observable
 final class AppModel {
-    static let shared = AppModel()
+    static let shared: AppModel = {
+        #if DEBUG
+        if let store = Showcase.store { return AppModel(store: store) }
+        #endif
+        return AppModel()
+    }()
 
     private(set) var state: GameState
     /// Usage recorded for the active night (refreshed with the state).
