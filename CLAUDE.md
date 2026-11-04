@@ -11,6 +11,8 @@ xcodebuild -scheme Nightstand -destination 'platform=iOS Simulator,name=iPhone 1
 xcodebuild -scheme "Nightstand Device" -destination 'generic/platform=iOS Simulator' build     # Screen Time config
 cd Packages/NightstandKit && swift run SceneRenderer # every scene → renders/*.png, plus the audits
 xcodegen generate                                    # after editing project.yml; commit the regenerated project
+scripts/showcase.sh build/review [content-size]      # every screen, no taps (DEBUG showcase, throwaway store)
+scripts/app-store-screenshots.sh                     # 6.9″ App Store set → build/appstore/
 ```
 - If a hosted test run fails with "Application failed preflight checks (Busy)", the Simulator wasn't
   fully booted: `xcrun simctl bootstatus <udid> -b`, then rerun.
@@ -18,6 +20,8 @@ xcodegen generate                                    # after editing project.yml
   1 min = 1 h), triggers flicker/dim/dark, jumps to morning, resets everything, and opens the
   surface gallery (every widget and Live Activity view, with a red night-mode toggle).
 - StandBy doesn't exist in the Simulator; lock it (⌘L) to see the Live Activity on the Lock Screen.
+- Simulator touches from tools are unreliable inside sheets (they dismiss them); open screens with
+  `-showcase <fresh|grown|morning|night> -screen <settings|world|log|tips|onboarding step>` instead.
 
 ## Layout and who may link what
 - `Packages/NightstandKit/Sources/NightstandCore`: rules, models, constants (`GameConstants.swift`),
@@ -54,6 +58,8 @@ xcodegen generate                                    # after editing project.yml
 - **Fast-forward nights** compress everything time-based (graces, delays) by
   `GameConstants.fastForwardScale`; use `night.timeScale`.
 - **Copy** is short, warm and never scolding ("A new run begins.", not "streak lost").
+- **Release builds** never show debug tools to App Store players (`AppModel.allowsDebugTools`,
+  D-25). Text scales with Dynamic Type up to `DS.largestText`; apply it to every new sheet.
 
 ## Not testable here
 Screen Time, CoreMotion, StandBy overnight, and tapping the widget and Control Center buttons need a
