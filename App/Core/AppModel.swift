@@ -29,6 +29,8 @@ final class AppModel {
     var notice: String?
     /// Whether iOS lets Nightstand show Live Activities (and so the lamp in StandBy).
     private(set) var liveActivitiesEnabled = true
+    /// Xcode, TestFlight or the App Store: decides whether the debug tools exist at all.
+    private(set) var channel: BuildChannel
 
     let store: SharedStore
     let simulated: SimulatedDetector
@@ -55,8 +57,10 @@ final class AppModel {
          calendar: Calendar = .current,
          clock: any GameClock = SystemClock(),
          makeDetector: ((Preferences, SharedStore, SimulatedDetector) -> PhoneUseDetector)? = nil,
-         widgetReloader: (() -> Void)? = nil) {
+         widgetReloader: (() -> Void)? = nil,
+         channel: BuildChannel? = nil) {
         self.store = store
+        self.channel = channel ?? .cached
         self.calendar = calendar
         self.clock = clock
         self.makeDetector = makeDetector ?? { DetectorFactory.make(preferences: $0, store: $1, simulated: $2) }
@@ -66,7 +70,7 @@ final class AppModel {
         self.liveActivity = liveActivity ?? LiveActivityController()
         self.stillness = stillness ?? MotionStillness()
         self.detector = simulated
-        self.detector = self.makeDetector(state.preferences, store, simulated)
+        self.detector = self.makeDetector(detectorPreferences, store, simulated)
         self.ledger = state.activeNight.map { store.ledger(for: $0.id) }
         storeObserver = DarwinObserver(name: SharedStore.didChangeNotification) { [weak self] in
             Task { @MainActor in self?.storeDidChange() }
@@ -77,9 +81,34 @@ final class AppModel {
             for await enabled in updates { self?.liveActivitiesEnabled = enabled }
         }
         LampServiceRegistry.current = self
+        if channel == nil {
+            Task { [weak self] in
+                guard let read = await BuildChannel.resolve() else { return }
+                self?.channelDidResolve(read)
+            }
+        }
+    }
+
+    /// StoreKit said where this copy came from. Leaving TestFlight for the App Store drops a
+    /// simulated detector chosen there.
+    private func channelDidResolve(_ read: BuildChannel) {
+        guard read != channel else { return }
+        channel = read
+        detector = makeDetector(detectorPreferences, store, simulated)
     }
 
     var engine: NightEngine { NightEngine(calendar: calendar, clock: clock) }
+
+    /// Fast-forward nights, the simulated detector, reset: Xcode and TestFlight builds only.
+    var allowsDebugTools: Bool { channel.allowsDebugTools }
+
+    /// Preferences as the detector should read them: App Store builds always use Screen Time when
+    /// it's set up, whatever was chosen in a TestFlight build.
+    private var detectorPreferences: Preferences {
+        var preferences = state.preferences
+        if !allowsDebugTools { preferences.detectorMode = .automatic }
+        return preferences
+    }
 
     // MARK: Derived
 
@@ -210,7 +239,7 @@ final class AppModel {
         reload()
         // Choose afresh every night: Screen Time may have become ready (or stopped being ready)
         // since launch, and the app often lives for days. A failure falls back for tonight only.
-        detector = makeDetector(state.preferences, store, simulated)
+        detector = makeDetector(detectorPreferences, store, simulated)
         do {
             try await detector.startMonitoring(night)
         } catch {
@@ -275,7 +304,7 @@ final class AppModel {
 
     func updatePreferences(_ body: (inout Preferences) -> Void) {
         state = store.update { body(&$0.preferences) }
-        detector = makeDetector(state.preferences, store, simulated)
+        detector = makeDetector(detectorPreferences, store, simulated)
     }
 
     func completeOnboarding(schedule: SleepSchedule) {
@@ -292,7 +321,7 @@ final class AppModel {
         await liveActivity.end(nightID: nil, final: nil)
         store.reset()
         reload()
-        detector = makeDetector(state.preferences, store, simulated)
+        detector = makeDetector(detectorPreferences, store, simulated)
         reloadWidgets()
     }
 

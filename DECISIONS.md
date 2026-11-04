@@ -241,3 +241,17 @@ StandBy is the main feature, so before the first device test:
 - **Reveals use 5 mask passes, not 3.** On the Simulator Lock Screen, the 3-pass ghost of the timed
   "… reached port" caption was faintly visible hours early. Five passes remove it at the cost of two
   more timer views per reveal.
+
+### D-25 · Debug tools exist in Xcode and TestFlight builds only
+- **One switch.** `BuildChannel` (`App/Core/BuildChannel.swift`) reads StoreKit's `AppTransaction`
+  environment: `.xcode`, `.sandbox` (TestFlight, and App Review) or `.production`. `AppModel.allowsDebugTools`
+  is false only for the App Store. DEBUG and Simulator builds are always `.xcode`.
+- **What it hides.** Settings → Advanced (the "Show debug menu" toggle and the Simulated detector),
+  the Home and night debug buttons, and hold-to-fast-forward. In an App Store build the detector
+  always runs as Automatic, so a Simulated choice made in TestFlight can't follow the player.
+- **Unknown means hidden.** If `AppTransaction` can't be read or doesn't verify (offline on a first
+  launch), the last known channel is used, and with none the tools stay hidden. A TestFlight tester
+  offline on first launch loses the debug menu until a later launch. That's the price of never
+  showing it to App Store players; don't loosen it.
+- **App Review sees the tools.** Review builds run in the sandbox, so reviewers can fast-forward a
+  night; the review notes say how.

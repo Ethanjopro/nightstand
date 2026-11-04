@@ -105,13 +105,15 @@ struct Harness {
     static var log: [NightResult] = []
 
     init(onboarded: Bool = true, stillness: StillnessProviding = SlowStillness(),
+         channel: BuildChannel = .xcode, detectorMode: DetectorMode? = nil,
          makeDetector: ((Preferences, SharedStore, SimulatedDetector) -> PhoneUseDetector)? = nil) {
         store = SharedStore(directory: FileManager.default.temporaryDirectory
             .appendingPathComponent("nightstand-app-tests-\(UUID().uuidString)"))
         if onboarded { store.update { $0.hasOnboarded = true } }
+        if let detectorMode { store.update { $0.preferences.detectorMode = detectorMode } }
         clock = TestClock(Date(timeIntervalSince1970: 1_792_600_000))
         model = AppModel(store: store, liveActivity: live, stillness: stillness, clock: clock,
-                         makeDetector: makeDetector, widgetReloader: {})
+                         makeDetector: makeDetector, widgetReloader: {}, channel: channel)
         Harness.log = []
         NightLogRecorder.sink = { Harness.log.append($0) }
     }
@@ -286,5 +288,36 @@ struct LiveActivityRestartTests {
         h.live.enabled = true
         await h.model.refresh()
         #expect(h.live.started == [night.id])
+    }
+}
+
+@Suite("Build channel", .serialized)
+@MainActor
+struct BuildChannelTests {
+    init() { NightLogRecorder.sink = nil }
+
+    @Test func theAppStoreBuildIgnoresASimulatedDetector() {
+        var asked: [DetectorMode] = []
+        let h = Harness(channel: .appStore, detectorMode: .simulated, makeDetector: { prefs, _, simulated in
+            asked.append(prefs.detectorMode)
+            return simulated
+        })
+        #expect(!h.model.allowsDebugTools)
+        #expect(asked == [.automatic], "a choice made in TestFlight doesn't follow the player to the App Store")
+    }
+
+    @Test func testFlightKeepsTheToolsAndTheChoice() {
+        var asked: [DetectorMode] = []
+        let h = Harness(channel: .testFlight, detectorMode: .simulated, makeDetector: { prefs, _, simulated in
+            asked.append(prefs.detectorMode)
+            return simulated
+        })
+        #expect(h.model.allowsDebugTools)
+        #expect(asked == [.simulated])
+    }
+
+    @Test func anUnknownChannelHidesTheTools() {
+        #expect(!BuildChannel.appStore.allowsDebugTools)
+        #expect(BuildChannel.testFlight.allowsDebugTools && BuildChannel.xcode.allowsDebugTools)
     }
 }

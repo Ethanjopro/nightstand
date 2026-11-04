@@ -27,12 +27,13 @@ struct HomeView: View {
     @ScaledMetric(relativeTo: .callout) private var availabilitySize: CGFloat = 16
     @ScaledMetric(relativeTo: .footnote) private var scheduleSize: CGFloat = 13
 
-    /// Debug entry points appear in DEBUG builds, or when the player turned them on.
-    static func showsDebug(_ state: GameState) -> Bool {
+    /// Debug entry points appear in DEBUG builds, or in TestFlight when the tester turned them on.
+    /// App Store builds never show them (D-25).
+    static func showsDebug(_ model: AppModel) -> Bool {
         #if DEBUG
         true
         #else
-        state.preferences.showsDebugMenu
+        model.allowsDebugTools && model.state.preferences.showsDebugMenu
         #endif
     }
 
@@ -115,7 +116,7 @@ struct HomeView: View {
             }
             .accessibilityElement(children: .combine)
             Spacer(minLength: 0)
-            if Self.showsDebug(model.state) {
+            if Self.showsDebug(model) {
                 HomeCircleButton(symbol: "ant", label: "Debug") { router.sheet = .debug }
             }
             HomeCircleButton(symbol: "gearshape", label: "Settings") { router.sheet = .settings }
@@ -129,7 +130,7 @@ struct HomeView: View {
         let canLight = HomeCopy.isReady(availability)
         // In debug builds the lamp can always be lit: off-hours it lights a fast-forward night,
         // so the whole ceremony can be tried in the simulator at any time of day.
-        let debugFastForward = !canLight && Self.showsDebug(model.state) && model.state.activeNight == nil
+        let debugFastForward = !canLight && Self.showsDebug(model) && model.state.activeNight == nil
 
         return VStack(spacing: 14) {
             HStack(alignment: .center) {

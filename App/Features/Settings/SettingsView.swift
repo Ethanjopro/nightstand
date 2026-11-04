@@ -29,7 +29,7 @@ struct SettingsView: View {
                 scoringSection
                 feelSection
                 screenTimeSection
-                advancedSection
+                if model.allowsDebugTools { advancedSection }
                 aboutSection
             }
             .listStyle(.insetGrouped)
@@ -247,7 +247,7 @@ struct SettingsView: View {
     /// The status row: a dot, one line, and the one button that fits.
     private var screenTimeRow: (isOn: Bool, text: String, action: String) {
         switch screenTime {
-        case .ready where preferences.detectorMode == .simulated:
+        case .ready where preferences.detectorMode == .simulated && model.allowsDebugTools:
             (false, "Ready, but the simulated detector is chosen below", "Change apps")
         case .ready:
             (true, "On, watching the apps you chose", "Change apps")

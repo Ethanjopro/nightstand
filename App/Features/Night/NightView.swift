@@ -113,7 +113,7 @@ struct NightView: View {
         let visible = controlsVisible || voiceOver
         return HStack(spacing: 12) {
             NightControlButton(title: "End the night") { confirmingEnd = true }
-            if HomeView.showsDebug(model.state) {
+            if HomeView.showsDebug(model) {
                 NightControlButton(title: "Debug") { router.sheet = .debug }
             }
         }
