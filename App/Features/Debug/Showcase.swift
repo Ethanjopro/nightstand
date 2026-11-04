@@ -10,8 +10,14 @@ import NightstandCore
 /// for that moment, so the Simulator's own save is never touched. `-screen settings | world | log |
 /// debug | gallery | tips` opens that sheet at launch. DEBUG builds only (scripts/app-store-screenshots.sh).
 enum Showcase {
-    static var preset: String? { UserDefaults.standard.string(forKey: "showcase") }
-    static var screen: String? { UserDefaults.standard.string(forKey: "screen") }
+    static var preset: String? { argument("-showcase") }
+    static var screen: String? { argument("-screen") }
+
+    private static func argument(_ flag: String) -> String? {
+        let arguments = ProcessInfo.processInfo.arguments
+        guard let i = arguments.firstIndex(of: flag), i + 1 < arguments.count else { return nil }
+        return arguments[i + 1]
+    }
 
     private static var root: URL {
         FileManager.default.temporaryDirectory.appendingPathComponent("nightstand-showcase", isDirectory: true)

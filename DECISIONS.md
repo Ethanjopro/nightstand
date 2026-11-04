@@ -253,8 +253,11 @@ StandBy is the main feature, so before the first device test:
   launch), the last known channel is used, and with none the tools stay hidden. A TestFlight tester
   offline on first launch loses the debug menu until a later launch. That's the price of never
   showing it to App Store players; don't loosen it.
-- **App Review sees the tools.** Review builds run in the sandbox, so reviewers can fast-forward a
-  night; the review notes say how.
+- **App Review should see the tools.** Review builds are expected to run in the sandbox environment
+  (as TestFlight does), so reviewers can fast-forward a night; the review notes say how. Confirm on
+  the first submission, and if they can't, point the notes at a real night instead.
+- **No UserDefaults.** The last known channel is a one-word file in Application Support, so the app
+  still uses no required-reason APIs (PrivacyInfo.xcprivacy).
 
 ### D-26 · An opt-in bedtime reminder
 - **Off until asked for.** A toggle in Settings (under "Your night") and a row on onboarding's schedule

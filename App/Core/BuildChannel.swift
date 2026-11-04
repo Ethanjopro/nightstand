@@ -9,7 +9,12 @@ enum BuildChannel: String, Sendable {
     /// Unknown counts as the App Store: hidden is the safe side.
     var allowsDebugTools: Bool { self != .appStore }
 
-    private static let cacheKey = "BuildChannel.lastKnown"
+    /// A one-word file in the app's own Application Support (not UserDefaults: the app uses no
+    /// required-reason APIs, see PrivacyInfo.xcprivacy).
+    private static var cacheURL: URL {
+        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("build-channel.txt")
+    }
 
     /// The channel last read from StoreKit, so launch doesn't wait for it. The App Store until one
     /// has been read.
@@ -17,7 +22,7 @@ enum BuildChannel: String, Sendable {
         #if DEBUG || targetEnvironment(simulator)
         return .xcode
         #else
-        return UserDefaults.standard.string(forKey: cacheKey).flatMap(BuildChannel.init(rawValue:)) ?? .appStore
+        return (try? String(contentsOf: cacheURL, encoding: .utf8)).flatMap(BuildChannel.init(rawValue:)) ?? .appStore
         #endif
     }
 
@@ -33,7 +38,8 @@ enum BuildChannel: String, Sendable {
         case .sandbox: .testFlight
         default: .appStore
         }
-        UserDefaults.standard.set(channel.rawValue, forKey: cacheKey)
+        try? FileManager.default.createDirectory(at: cacheURL.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? channel.rawValue.write(to: cacheURL, atomically: true, encoding: .utf8)
         return channel
         #endif
     }
