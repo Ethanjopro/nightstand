@@ -27,7 +27,7 @@ struct HomeView: View {
     @ScaledMetric(relativeTo: .title2) private var headlineSize: CGFloat = 26
     @ScaledMetric(relativeTo: .subheadline) private var sublineSize: CGFloat = 14
     @ScaledMetric(relativeTo: .callout) private var availabilitySize: CGFloat = 16
-    @ScaledMetric(relativeTo: .footnote) private var scheduleSize: CGFloat = 13
+    @ScaledMetric(relativeTo: .body) private var storySize: CGFloat = 17
     @ScaledMetric(relativeTo: .caption) private var hintSize: CGFloat = 12
 
     /// Debug entry points appear in DEBUG builds, or in TestFlight when the tester turned them on.
@@ -172,19 +172,26 @@ struct HomeView: View {
                         .font(DS.Font.label(hintSize))
                         .opacity(0.7)
                 }
+                // Tonight's voyage: where the ship is, then the passage from bedtime to wake.
+                Text(HomeCopy.styled(HomeCopy.storyLine(availability, progress: model.state.progress,
+                                                        lastNight: model.state.lastResult)))
+                    .font(DS.Font.story(storySize))
+                    .opacity(0.92)
+                    .fixedSize(horizontal: false, vertical: true)
+                    // Story, not instruction: past AX1 it would push the lamp up over the painting.
+                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+                    .padding(.top, 10)
                 Button {
                     router.sheet = .settings
                 } label: {
-                    Text(HomeCopy.scheduleLine(model.state.schedule, near: now))
-                        .font(DS.Font.label(scheduleSize))
-                        .multilineTextAlignment(.center)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .opacity(0.75)
+                    HomeVoyageLine(schedule: model.state.schedule, now: now)
+                        .opacity(0.72)
                         .padding(.vertical, 6)
                         .padding(.horizontal, 10)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(HomeCopy.scheduleLine(model.state.schedule, near: now))
                 .accessibilityHint("Opens settings")
             }
             .multilineTextAlignment(.center)
@@ -449,6 +456,50 @@ struct HomeCircleButton: View {
     }
 }
 
+/// Bedtime to wake as a small passage: the moon, a dotted line carrying the night's length, the
+/// sunrise. Falls back to the plain "Bedtime · Wake" line when it doesn't fit on one line.
+private struct HomeVoyageLine: View {
+    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 13
+    @ScaledMetric(relativeTo: .footnote) private var dotsWidth: CGFloat = 20
+    var schedule: SleepSchedule
+    var now: Date
+
+    var body: some View {
+        let length = HomeCopy.nightLength(schedule.upcomingWindow(after: now, calendar: .current).duration)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 7) {
+                Image(systemName: "moon.stars.fill")
+                Text(HomeCopy.clock(schedule.bedtime, near: now))
+                dots
+                Text(length)
+                dots
+                Text(HomeCopy.clock(schedule.wake, near: now))
+                Image(systemName: "sunrise.fill")
+            }
+            .symbolRenderingMode(.hierarchical)
+            .fixedSize()
+            Text(HomeCopy.scheduleLine(schedule, near: now))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .font(DS.Font.label(size))
+    }
+
+    private var dots: some View {
+        HomeDottedRule()
+            .stroke(style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [0.01, 4.5]))
+            .frame(width: dotsWidth, height: 2)
+    }
+}
+
+private struct HomeDottedRule: Shape {
+    func path(in rect: CGRect) -> Path {
+        Path { p in
+            p.move(to: CGPoint(x: rect.minX + 1, y: rect.midY))
+            p.addLine(to: CGPoint(x: rect.maxX - 1, y: rect.midY))
+        }
+    }
+}
+
 /// A notice from the model (e.g. Live Activities are off). Cream on anything, dismissable.
 private struct HomeNoticeBanner: View {
     @ScaledMetric(relativeTo: .subheadline) private var textSize: CGFloat = 14
@@ -519,6 +570,58 @@ enum HomeCopy {
         case .alreadyKept: "The lamp rests until dusk"
         case .alreadyLit: "The lamp is lit"
         }
+    }
+
+    /// One line of story under the lamp: where tonight's ship is. Ship names are italic, as ship
+    /// names are in print (`*…*`, see `styled`). The phrasing is picked by ship, so it holds all
+    /// evening (day and dusk read as a pair) and changes when the next ship sails.
+    static func storyLine(_ availability: LightingAvailability, progress: WorldProgress, lastNight: NightResult?) -> String {
+        let evening: Bool
+        switch availability {
+        case .alreadyLit(let night):
+            return "The *\(night.shipName)* is on her way."
+        case .alreadyKept:
+            guard let lastNight else { return "The harbor is quiet until dusk." }
+            return lastNight.shipsArrived > 0 ? "The *\(lastNight.shipName)* is safe in the harbor."
+                : "The *\(lastNight.shipName)* is anchored offshore, safe."
+        case .ready: evening = true
+        case .tooEarly: evening = false
+        }
+
+        // A delayed ship comes first: she comes in with the next good night.
+        if progress.shipsWaiting > 0 {
+            let first = "The *\(ShipNames.name(forShip: progress.shipsDocked))* is"
+            let who = progress.shipsWaiting == 1 ? first : "\(progress.shipsWaiting) ships are"
+            return evening ? "\(who) waiting offshore for your light." : "\(who) waiting offshore, safe and close."
+        }
+
+        let index = progress.nextShipIndex
+        let ship = "*\(ShipNames.name(forShip: index))*"
+        if progress.shipsDocked == 0 && progress.nightsKept == 0 {
+            return evening ? "Your first ship, the \(ship), is watching for your light."
+                : "Your first ship, the \(ship), sets sail at dusk."
+        }
+        let lines = evening ? [
+            "The \(ship) is watching for your light.",
+            "The \(ship) is out past the point.",
+            "The \(ship) is making for the harbor.",
+            "The \(ship) sails tonight. Guide her in.",
+        ] : [
+            "The \(ship) sets sail at dusk.",
+            "The \(ship) is still far out at sea.",
+            "The \(ship) will be in sight by dusk.",
+        ]
+        return lines[index % lines.count]
+    }
+
+    /// A story line with its `*ship name*` set in italics.
+    static func styled(_ line: String) -> AttributedString {
+        (try? AttributedString(markdown: line)) ?? AttributedString(line)
+    }
+
+    /// The night's length for the voyage line: "8h", "7h 45m".
+    static func nightLength(_ duration: TimeInterval, locale: Locale = .current) -> String {
+        Duration.seconds(duration.rounded()).formatted(.units(allowed: [.hours, .minutes], width: .narrow).locale(locale))
     }
 
     /// "Bedtime 10:30 · Wake 6:30" — no AM/PM; context makes it obvious and it stays short.
