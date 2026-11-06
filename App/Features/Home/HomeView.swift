@@ -22,13 +22,13 @@ struct HomeView: View {
     /// The lamp control's center in global coordinates: the ignition's warmth spreads from there
     /// (the beam itself leaves the painted lantern).
     @State private var lampCenter: CGPoint = .zero
+    /// The hint that pops up above the lamp after a tap that didn't hold.
+    @State private var lampHint: HomeCopy.LampHint?
+    @State private var hintTask: Task<Void, Never>?
 
     // Sizes from the brief, scaled with Dynamic Type.
     @ScaledMetric(relativeTo: .title2) private var headlineSize: CGFloat = 26
     @ScaledMetric(relativeTo: .subheadline) private var sublineSize: CGFloat = 14
-    @ScaledMetric(relativeTo: .callout) private var availabilitySize: CGFloat = 16
-    @ScaledMetric(relativeTo: .body) private var storySize: CGFloat = 17
-    @ScaledMetric(relativeTo: .caption) private var hintSize: CGFloat = 12
 
     /// Debug entry points appear in DEBUG builds, or in TestFlight when the tester turned them on.
     /// App Store builds never show them (D-25).
@@ -143,59 +143,55 @@ struct HomeView: View {
         // so the whole ceremony can be tried in the simulator at any time of day.
         let debugFastForward = !canLight && Self.showsDebug(model) && model.state.activeNight == nil
 
-        return VStack(spacing: 14) {
-            HStack(alignment: .center) {
-                HomeCircleButton(symbol: "map", label: "World") { router.sheet = .world }
-                Spacer()
-                HomeLampControl(enabled: (canLight || debugFastForward) && ignitedAt == nil,
-                                unavailableHint: HomeCopy.availabilityLine(availability)) {
-                    ignite(fastForward: !canLight)
-                }
-                .onGeometryChange(for: CGPoint.self) { proxy in
-                    let frame = proxy.frame(in: .global)
-                    return CGPoint(x: frame.midX, y: frame.midY)
-                } action: { lampCenter = $0 }
-                Spacer()
-                HomeCircleButton(symbol: "book.closed", label: "Keeper's Log") { router.sheet = .log }
+        return HStack(alignment: .center) {
+            HomeCircleButton(symbol: "map", label: "World") { router.sheet = .world }
+            Spacer()
+            HomeLampControl(enabled: (canLight || debugFastForward) && ignitedAt == nil,
+                            unavailableHint: HomeCopy.availabilityLine(availability),
+                            onTap: { showHint(HomeCopy.lampHint(availability, debugFastForward: debugFastForward, now: now)) },
+                            onHold: hideHint) {
+                ignite(fastForward: !canLight)
             }
-            VStack(spacing: 6) {
-                Text(HomeCopy.availabilityLine(availability))
-                    .font(DS.Font.label(availabilitySize))
-                if case .ready(let window) = availability, let hint = StandByGuide.lightingHint(window: window, now: now) {
-                    Text(hint)
-                        .font(DS.Font.label(hintSize))
-                        .opacity(0.75)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                if debugFastForward {
-                    Text("Debug · hold for a fast-forward night")
-                        .font(DS.Font.label(hintSize))
-                        .opacity(0.7)
-                }
-                // Tonight's voyage: where the ship is, then the passage from bedtime to wake.
-                Text(HomeCopy.styled(HomeCopy.storyLine(availability, progress: model.state.progress,
-                                                        lastNight: model.state.lastResult)))
-                    .font(DS.Font.story(storySize))
-                    .opacity(0.92)
-                    .fixedSize(horizontal: false, vertical: true)
-                    // Story, not instruction: past AX1 it would push the lamp up over the painting.
-                    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
-                    .padding(.top, 10)
-                Button {
-                    router.sheet = .settings
-                } label: {
-                    HomeVoyageLine(schedule: model.state.schedule, now: now)
-                        .opacity(0.72)
-                        .padding(.vertical, 6)
-                        .padding(.horizontal, 10)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(HomeCopy.scheduleLine(model.state.schedule, near: now))
-                .accessibilityHint("Opens settings")
-            }
-            .multilineTextAlignment(.center)
+            .onGeometryChange(for: CGPoint.self) { proxy in
+                let frame = proxy.frame(in: .global)
+                return CGPoint(x: frame.midX, y: frame.midY)
+            } action: { lampCenter = $0 }
+            Spacer()
+            HomeCircleButton(symbol: "book.closed", label: "Keeper's Log") { router.sheet = .log }
         }
+        // The hint pops up above the lamp without moving anything: a zero-height strip along the
+        // row's top edge, with the bubble hanging upward from it.
+        .overlay(alignment: .top) {
+            Color.clear
+                .frame(height: 0)
+                .overlay(alignment: .bottom) {
+                    if let lampHint {
+                        HomeHintBubble(hint: lampHint)
+                            .padding(.bottom, 14)
+                            .transition(reduceMotion ? .opacity
+                                        : .opacity.combined(with: .scale(scale: 0.9, anchor: .bottom)))
+                    }
+                }
+        }
+    }
+
+    // MARK: Hint
+
+    /// Pops the hint above the lamp, then lets it fade by itself.
+    private func showHint(_ hint: HomeCopy.LampHint) {
+        hintTask?.cancel()
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) { lampHint = hint }
+        hintTask = Task { @MainActor in
+            try? await Task.sleep(for: .seconds(hint.detail == nil ? 2.2 : 4.5))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.4)) { lampHint = nil }
+        }
+    }
+
+    private func hideHint() {
+        hintTask?.cancel()
+        guard lampHint != nil else { return }
+        withAnimation(.easeOut(duration: 0.2)) { lampHint = nil }
     }
 
     // MARK: Ignition
@@ -225,18 +221,20 @@ struct HomeView: View {
 // MARK: - The lamp control
 
 /// Press and hold ≈0.9 s: a gold ring fills while the lamp gathers light and the haptics rise.
-/// Letting go early unwinds it gently. VoiceOver gets the same thing as one action.
+/// Letting go early unwinds it gently. A tap that doesn't hold, or any tap while the lamp can't
+/// be lit, calls `onTap` so Home can pop up a hint. VoiceOver gets the same thing as one action.
 private struct HomeLampControl: View {
-    @ScaledMetric(relativeTo: .footnote) private var nudgeSize: CGFloat = 13
     var enabled: Bool
     var unavailableHint: String
+    var onTap: () -> Void
+    var onHold: () -> Void
     var onIgnite: () -> Void
 
     @State private var progress: Double = 0
     @State private var pressing = false
     @State private var holdTask: Task<Void, Never>?
-    /// Shown briefly after a tap that was too short.
-    @State private var nudge = false
+    /// A finger is down (the drag reports every move; this keeps one touch one event).
+    @State private var touching = false
 
     private let size = DS.Home.lampControlSize
 
@@ -267,15 +265,6 @@ private struct HomeLampControl: View {
         .frame(width: size, height: size)
         .scaleEffect(pressing ? 0.95 : 1)
         .animation(.spring(response: 0.3, dampingFraction: 1), value: pressing)
-        .overlay(alignment: .top) {
-            if nudge {
-                Text("Keep holding")
-                    .font(DS.Font.label(nudgeSize))
-                    .fixedSize()
-                    .offset(y: -28)
-                    .transition(.opacity)
-            }
-        }
         .contentShape(Circle())
         .gesture(
             DragGesture(minimumDistance: 0)
@@ -300,9 +289,11 @@ private struct HomeLampControl: View {
     }
 
     private func begin() {
+        guard !touching else { return }
+        touching = true
         guard enabled, !pressing, progress < 1 else { return }
         pressing = true
-        withAnimation(.easeOut(duration: 0.2)) { nudge = false }
+        onHold()
         holdTask = Task { @MainActor in
             let start = Date.now
             while !Task.isCancelled {
@@ -320,20 +311,23 @@ private struct HomeLampControl: View {
     }
 
     private func release() {
-        guard pressing else { return }
+        guard touching else { return }
+        touching = false
+        guard pressing else {
+            // A touch on a lamp that can't be lit (not one that just caught): say why.
+            if !enabled && progress == 0 {
+                Feel.tick()
+                onTap()
+            }
+            return
+        }
         pressing = false
         holdTask?.cancel()
         guard progress < 1 else { return }
         Feel.lightingProgress(0)
         let wasShortTap = progress < 0.35
         withAnimation(.spring(response: 0.45, dampingFraction: 1)) { progress = 0 }
-        if wasShortTap {
-            withAnimation(.easeOut(duration: 0.25)) { nudge = true }
-            Task { @MainActor in
-                try? await Task.sleep(for: .seconds(1.6))
-                withAnimation(.easeIn(duration: 0.4)) { nudge = false }
-            }
-        }
+        if wasShortTap { onTap() }
     }
 }
 
@@ -456,47 +450,31 @@ struct HomeCircleButton: View {
     }
 }
 
-/// Bedtime to wake as a small passage: the moon, a dotted line carrying the night's length, the
-/// sunrise. Falls back to the plain "Bedtime · Wake" line when it doesn't fit on one line.
-private struct HomeVoyageLine: View {
-    @ScaledMetric(relativeTo: .footnote) private var size: CGFloat = 13
-    @ScaledMetric(relativeTo: .footnote) private var dotsWidth: CGFloat = 20
-    var schedule: SleepSchedule
-    var now: Date
+/// The hint above the lamp: a small dark glass card that pops up and fades by itself.
+private struct HomeHintBubble: View {
+    @ScaledMetric(relativeTo: .subheadline) private var textSize: CGFloat = 15
+    @ScaledMetric(relativeTo: .caption) private var detailSize: CGFloat = 12
+    var hint: HomeCopy.LampHint
 
     var body: some View {
-        let length = HomeCopy.nightLength(schedule.upcomingWindow(after: now, calendar: .current).duration)
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 7) {
-                Image(systemName: "moon.stars.fill")
-                Text(HomeCopy.clock(schedule.bedtime, near: now))
-                dots
-                Text(length)
-                dots
-                Text(HomeCopy.clock(schedule.wake, near: now))
-                Image(systemName: "sunrise.fill")
+        VStack(spacing: 4) {
+            Text(hint.text)
+                .font(DS.Font.label(textSize))
+            if let detail = hint.detail {
+                Text(detail)
+                    .font(DS.Font.label(detailSize))
+                    .opacity(0.75)
             }
-            .symbolRenderingMode(.hierarchical)
-            .fixedSize()
-            Text(HomeCopy.scheduleLine(schedule, near: now))
-                .fixedSize(horizontal: false, vertical: true)
         }
-        .font(DS.Font.label(size))
-    }
-
-    private var dots: some View {
-        HomeDottedRule()
-            .stroke(style: StrokeStyle(lineWidth: 1.6, lineCap: .round, dash: [0.01, 4.5]))
-            .frame(width: dotsWidth, height: 2)
-    }
-}
-
-private struct HomeDottedRule: Shape {
-    func path(in rect: CGRect) -> Path {
-        Path { p in
-            p.move(to: CGPoint(x: rect.minX + 1, y: rect.midY))
-            p.addLine(to: CGPoint(x: rect.maxX - 1, y: rect.midY))
-        }
+        .multilineTextAlignment(.center)
+        .fixedSize(horizontal: false, vertical: true)
+        .frame(maxWidth: 290)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .environment(\.colorScheme, .dark)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 8)
     }
 }
 
@@ -572,65 +550,19 @@ enum HomeCopy {
         }
     }
 
-    /// One line of story under the lamp: where tonight's ship is. Ship names are italic, as ship
-    /// names are in print (`*…*`, see `styled`). The phrasing is picked by ship, so it holds all
-    /// evening (day and dusk read as a pair) and changes when the next ship sails.
-    static func storyLine(_ availability: LightingAvailability, progress: WorldProgress, lastNight: NightResult?) -> String {
-        let evening: Bool
-        switch availability {
-        case .alreadyLit(let night):
-            return "The *\(night.shipName)* is on her way."
-        case .alreadyKept:
-            guard let lastNight else { return "The harbor is quiet until dusk." }
-            return lastNight.shipsArrived > 0 ? "The *\(lastNight.shipName)* is safe in the harbor."
-                : "The *\(lastNight.shipName)* is anchored offshore, safe."
-        case .ready: evening = true
-        case .tooEarly: evening = false
+    /// What pops up above the lamp after a tap: how to light it, or why it can't be lit yet.
+    /// When lighting now would outlast StandBy's 8 hours, a fainter second line says so.
+    struct LampHint: Equatable {
+        var text: String
+        var detail: String? = nil
+    }
+
+    static func lampHint(_ availability: LightingAvailability, debugFastForward: Bool, now: Date) -> LampHint {
+        if case .ready(let window) = availability {
+            return LampHint(text: availabilityLine(availability), detail: StandByGuide.lightingHint(window: window, now: now))
         }
-
-        // A delayed ship comes first: she comes in with the next good night.
-        if progress.shipsWaiting > 0 {
-            let first = "The *\(ShipNames.name(forShip: progress.shipsDocked))* is"
-            let who = progress.shipsWaiting == 1 ? first : "\(progress.shipsWaiting) ships are"
-            return evening ? "\(who) waiting offshore for your light." : "\(who) waiting offshore, safe and close."
-        }
-
-        let index = progress.nextShipIndex
-        let ship = "*\(ShipNames.name(forShip: index))*"
-        if progress.shipsDocked == 0 && progress.nightsKept == 0 {
-            return evening ? "Your first ship, the \(ship), is watching for your light."
-                : "Your first ship, the \(ship), sets sail at dusk."
-        }
-        let lines = evening ? [
-            "The \(ship) is watching for your light.",
-            "The \(ship) is out past the point.",
-            "The \(ship) is making for the harbor.",
-            "The \(ship) sails tonight. Guide her in.",
-        ] : [
-            "The \(ship) sets sail at dusk.",
-            "The \(ship) is still far out at sea.",
-            "The \(ship) will be in sight by dusk.",
-        ]
-        return lines[index % lines.count]
-    }
-
-    /// A story line with its `*ship name*` set in italics.
-    static func styled(_ line: String) -> AttributedString {
-        (try? AttributedString(markdown: line)) ?? AttributedString(line)
-    }
-
-    /// The night's length for the voyage line: "8h", "7h 45m".
-    static func nightLength(_ duration: TimeInterval, locale: Locale = .current) -> String {
-        Duration.seconds(duration.rounded()).formatted(.units(allowed: [.hours, .minutes], width: .narrow).locale(locale))
-    }
-
-    /// "Bedtime 10:30 · Wake 6:30" — no AM/PM; context makes it obvious and it stays short.
-    static func scheduleLine(_ schedule: SleepSchedule, near now: Date) -> String {
-        "Bedtime \(clock(schedule.bedtime, near: now)) · Wake \(clock(schedule.wake, near: now))"
-    }
-
-    static func clock(_ time: ClockTime, near now: Date) -> String {
-        time.on(now, calendar: .current).formatted(SceneClockText.format)
+        if debugFastForward { return LampHint(text: "Hold for a fast-forward night", detail: "Debug") }
+        return LampHint(text: availabilityLine(availability))
     }
 
     static func lightingFailed(_ error: Error) -> String {

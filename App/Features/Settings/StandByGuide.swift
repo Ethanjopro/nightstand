@@ -23,7 +23,7 @@ enum StandByGuide {
     static let noStand = "No stand? The lamp works in the app too, anywhere."
     static let widgetTip = "Add the Night Clock widget to StandBy too, for any night the lamp isn't showing."
 
-    /// One calm line before lighting, when lighting now would outlast what StandBy can show.
+    /// One calm line in the lamp's hint, when lighting now would outlast what StandBy can show.
     /// iOS keeps a Live Activity for about 8 hours.
     static func lightingHint(window: NightWindow, now: Date) -> String? {
         guard NightEngine.standByCutoff(litAt: now, window: window) != nil else { return nil }
@@ -31,7 +31,7 @@ enum StandByGuide {
         if earliest > window.start.addingTimeInterval(GameConstants.lateLightingGrace) {
             return "Your night is longer than StandBy's 8 hours. The lamp keeps watch either way."
         }
-        return "StandBy shows the lamp for 8 hours. Light it after \(earliest.formatted(date: .omitted, time: .shortened)) to keep it all night."
+        return "Light it after \(earliest.formatted(date: .omitted, time: .shortened)) to keep it in StandBy all night."
     }
 
     /// Said faintly once the lamp is lit early.

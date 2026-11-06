@@ -36,7 +36,11 @@ a warm core. Holding it for 0.9 s fills a gold ring and brightens the core, whil
 `Feel.lightingProgress` raises a continuous haptic hum (intensity rises as p^1.6: soft at first,
 building toward ignition). Lamp gold appears only here and in the light itself (brief §2).
 - Letting go early unwinds the ring with a critically damped spring and stops the haptic hum.
-- A tap that is too short shows "Keep holding" for a moment, a hint rather than an error.
+- Nothing is written under the control. A tap that is too short pops up a hint above it ("Hold to
+  light the lamp") that fades after a moment, a hint rather than an error. When lighting now would
+  outlast StandBy's 8 hours, a fainter second line says when to light it instead. A tap while the
+  lamp can't be lit pops up the reason (X-06). Kept off the painting since Ethan's first device
+  test (Nov 2026): a label, a story line and a schedule strip under the lamp were too much text.
 - VoiceOver users get the same action as a single activation ("Light the lamp", a button). The hint
   explains why the lamp isn't available when it can't be lit.
 
@@ -60,16 +64,16 @@ also switches to `.steady` at ignition, so the painted lamp lights too.
 Under Reduce Motion the ceremony is two cross-fades (the light comes up, then the screen goes to
 black) and there is no sweep.
 
-### X-06 · Availability lines
+### X-06 · Availability lines (in the hint)
 | State | Line | Control |
 |---|---|---|
 | `.ready` | Hold to light the lamp | enabled |
 | `.tooEarly(opensAt)` | The lamp can be lit from 6:30 PM | disabled (dim core, faint ring) |
 | `.alreadyKept` | The lamp rests until dusk | disabled |
 
-Under these is the schedule line, "Bedtime 10:30 · Wake 6:30", with no AM/PM because context makes
-it obvious; tapping it opens Settings. None of these lines is a countdown, in line with the brief's
-"no countdowns".
+These lines appear only in the hint that pops up when the lamp is tapped; VoiceOver hears the same
+reason as the control's hint. The schedule lives in Settings, not on Home. None of these lines is a
+countdown, in line with the brief's "no countdowns".
 
 ### X-07 · Entry points: three round buttons, no labels on screen
 World (map) and Keeper's Log (book) sit either side of the lamp, and Settings (gear) is at the top

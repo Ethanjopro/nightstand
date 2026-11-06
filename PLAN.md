@@ -52,7 +52,7 @@ and compiles against the device SDK, but can only be exercised on a device (Stag
 5. Read Debug → **StandBy & Screen Time log** (shareable).
 
 **Then a real night.**
-1. Light the lamp at bedtime. Home says when lighting early would outlast StandBy's 8 hours.
+1. Light the lamp at bedtime. A tap on the lamp says when lighting early would outlast StandBy's 8 hours.
 2. Dock the phone and tap the lamp.
 3. In the morning, read the log. It records whether iOS ended the Live Activity, and whether the app
    restarted it.

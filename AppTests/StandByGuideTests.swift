@@ -25,8 +25,8 @@ struct StandByGuideTests {
     @Test func earlyLightingGetsATimeToAimFor() throws {
         let w = window((22, 30), (6, 30))
         let hint = try #require(StandByGuide.lightingHint(window: w, now: w.start.addingTimeInterval(-90 * 60)))
-        #expect(hint.contains("8 hours"))
         #expect(hint.contains("Light it after"))
+        #expect(hint.contains("all night"))
     }
 
     @Test func aLongNightIsExplainedNotBlamed() throws {
