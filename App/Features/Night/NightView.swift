@@ -25,14 +25,19 @@ struct NightView: View {
     var body: some View {
         // Fast-forward nights tick once a real second (one scene minute); real nights only need
         // a periodic re-read of the lamp, because the scene animates itself and the clock is live.
-        TimelineView(.periodic(from: .now, by: night.isFastForward ? 1 : 20)) { context in
-            NightSceneView(sceneConfiguration(now: context.date))
-                .environment(\.sceneMotion, quiet ? .quiet : .full)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(NightViewCopy.sceneDescription(night: night, lamp: model.currentLamp,
-                                                                   arrival: model.voyageEnd, now: context.date))
+        // The painting fills the screen, but the clock and caption keep clear of the safe area:
+        // in landscape the island or notch sits along one side, right where the type begins.
+        GeometryReader { safe in
+            TimelineView(.periodic(from: .now, by: night.isFastForward ? 1 : 20)) { context in
+                NightSceneView(sceneConfiguration(now: context.date))
+                    .environment(\.sceneMotion, quiet ? .quiet : .full)
+                    .environment(\.sceneTypeInsets, safe.safeAreaInsets)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(NightViewCopy.sceneDescription(night: night, lamp: model.currentLamp,
+                                                                       arrival: model.voyageEnd, now: context.date))
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
         .background(Color.black.ignoresSafeArea())
         .contentShape(Rectangle())
         .onTapGesture { showControls() }

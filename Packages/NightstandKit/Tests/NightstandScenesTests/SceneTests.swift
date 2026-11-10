@@ -112,3 +112,35 @@ struct RenderSmokeTests {
         return seen.count
     }
 }
+
+/// The app's full-screen night keeps its clock and caption clear of the island or notch; the
+/// system surfaces pass no insets and keep the layout they were drawn for.
+@Suite("Night type and the safe area")
+struct NightTypeInsetTests {
+    let landscape = SceneCamera.night(CGSize(width: 874, height: 402))
+    let portrait = SceneCamera.night(CGSize(width: 402, height: 874))
+
+    @Test func surfacesWithoutInsetsKeepTheirMargin() {
+        let band = SceneCamera.night(CGSize(width: 374, height: 160))
+        let type = NightTypeLayout.make(band)
+        #expect(type.origin.x == band.margin)
+        #expect(type.bounds.minX == band.margin)
+    }
+
+    @Test func landscapeTypeStartsPastTheIsland() {
+        let type = NightTypeLayout.make(landscape, insets: EdgeInsets(top: 0, leading: 62, bottom: 21, trailing: 62))
+        #expect(type.origin.x == 62)
+        #expect(type.bounds.minX == 62)
+        // A margin wider than the inset still wins.
+        let narrow = NightTypeLayout.make(landscape, insets: EdgeInsets(top: 0, leading: 4, bottom: 0, trailing: 4))
+        #expect(narrow.origin.x == landscape.margin)
+    }
+
+    @Test func portraitTypeStaysBelowTheIsland() {
+        let plain = NightTypeLayout.make(portrait)
+        let inset = NightTypeLayout.make(portrait, insets: EdgeInsets(top: 62, leading: 0, bottom: 34, trailing: 0))
+        #expect(inset.origin == plain.origin)
+        let deep = NightTypeLayout.make(portrait, insets: EdgeInsets(top: 140, leading: 0, bottom: 0, trailing: 0))
+        #expect(deep.bounds.minY >= 140)
+    }
+}

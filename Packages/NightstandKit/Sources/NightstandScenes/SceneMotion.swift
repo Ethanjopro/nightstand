@@ -17,4 +17,10 @@ public enum SceneMotion: Sendable, Hashable {
 public extension EnvironmentValues {
     /// Set `.quiet` when nobody is looking (NightView does, under its veil and in Low Power Mode).
     @Entry var sceneMotion: SceneMotion = .full
+
+    /// Edges the night's clock and caption keep clear of, while the painting still fills the
+    /// screen: the app's full-screen night passes its safe area, so in landscape the type moves
+    /// out from under the Dynamic Island or notch. StandBy, the Lock Screen and widgets lay the
+    /// scene out inside the system's own margins and leave this at zero.
+    @Entry var sceneTypeInsets: EdgeInsets = EdgeInsets()
 }

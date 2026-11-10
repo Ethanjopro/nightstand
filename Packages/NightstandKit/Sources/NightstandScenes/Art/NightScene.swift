@@ -11,18 +11,22 @@ struct NightTypeLayout {
     /// Rough bounds of the type, kept clear of stars.
     var bounds: CGRect
 
-    static func make(_ camera: SceneCamera) -> NightTypeLayout {
+    /// `insets`: edges the type keeps clear of (`sceneTypeInsets`); zero outside the app.
+    static func make(_ camera: SceneCamera, insets: EdgeInsets = EdgeInsets()) -> NightTypeLayout {
         let w = camera.size.width, h = camera.size.height, m = camera.margin
         if camera.isWide {
             // ~74 pt digits in the 160 pt band (brief §3: ~76 pt), caption ≥16 pt.
             let clock = h * 0.46, caption = max(11, h * 0.104)
             let width = clock * 2.95
-            return NightTypeLayout(clockSize: clock, captionSize: caption, origin: CGPoint(x: m, y: m - clock * 0.205),
+            // In the app's landscape night the island or notch sits along one side: the type
+            // starts past it rather than under it.
+            let x = max(m, insets.leading)
+            return NightTypeLayout(clockSize: clock, captionSize: caption, origin: CGPoint(x: x, y: m - clock * 0.205),
                                    alignment: .leading, width: width,
-                                   bounds: CGRect(x: m, y: m, width: width, height: clock * 0.78 + caption * 1.5))
+                                   bounds: CGRect(x: x, y: m, width: width, height: clock * 0.78 + caption * 1.5))
         }
         let clock = min(w * 0.3, h * 0.13), caption = max(13, clock * 0.22)
-        let top = h * 0.11
+        let top = max(h * 0.11, insets.top)
         return NightTypeLayout(clockSize: clock, captionSize: caption, origin: CGPoint(x: 0, y: top - clock * 0.205),
                                alignment: .center, width: w,
                                bounds: CGRect(x: w / 2 - clock * 1.5, y: top, width: clock * 3, height: clock * 0.8 + caption * 1.6))
@@ -36,6 +40,7 @@ struct NightCanvas: View {
     let size: CGSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.sceneMotion) private var motion
+    @Environment(\.sceneTypeInsets) private var typeInsets
 
     private var camera: SceneCamera { .night(size) }
     private let palette = ScenePalette.night
@@ -44,7 +49,7 @@ struct NightCanvas: View {
         let cam = camera
         let world = WorldArt.cached(world: configuration.world, palette: palette)
         let (waiting, waitingGlows) = WorldArt.waiting(count: configuration.world.shipsWaiting, night: true)
-        let type = NightTypeLayout.make(cam)
+        let type = NightTypeLayout.make(cam, insets: typeInsets)
         let moves = configuration.rendering == .animated && !reduceMotion
         let lamp = configuration.lamp
 

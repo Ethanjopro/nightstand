@@ -211,7 +211,10 @@ runs from indigo-plum to apricot. It is rendered full-bleed and opaque at 1024×
 
 ## A-13 · Accessibility
 Each painting is one accessibility element with a short description ("The lighthouse at night,
-its lamp burning steady"). The night clock and caption stay separate, readable text. Motion
+its lamp burning steady"). The night clock and caption stay separate, readable text. The app's
+full-screen night passes its safe area as `sceneTypeInsets`, so in landscape the type starts
+past the Dynamic Island or notch instead of under it (the painting still fills the screen);
+StandBy, the Lock Screen and widgets pass nothing and keep their layout. Motion
 respects Reduce Motion.
 
 ## Device checks this pass adds (Stage 2 / coordinator)
