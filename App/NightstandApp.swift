@@ -63,6 +63,12 @@ extension AppModel {
         if url.host == "debug", url.path == "/end-live-activity" {
             await debugEndLiveActivity()
         }
+        // nightstand://debug/lamp/flicker (or dim, dark) — the debug menu's phone-use buttons, for
+        // demo recordings and device checks without opening a sheet.
+        if url.host == "debug", url.pathComponents.count == 3, url.pathComponents[1] == "lamp",
+           let level = LampLevel.allCases.first(where: { "\($0)" == url.lastPathComponent }) {
+            await simulate(level)
+        }
         #endif
     }
 }

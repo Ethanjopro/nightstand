@@ -6,7 +6,7 @@ import NightstandCore
 ///
 ///     xcrun simctl launch booted com.ethanjones.nightstand -showcase grown -screen settings
 ///
-/// `-showcase fresh | grown | morning | night` runs the app on a throwaway store and log seeded
+/// `-showcase fresh | grown | dusk | morning | night` runs the app on a throwaway store and log seeded
 /// for that moment, so the Simulator's own save is never touched. `-screen settings | world | log |
 /// debug | gallery | tips` opens that sheet at launch. DEBUG builds only (scripts/app-store-screenshots.sh).
 enum Showcase {
@@ -56,6 +56,13 @@ enum Showcase {
         state.progress.lastNight = state.recentNights.first?.key
 
         switch preset {
+        case "dusk":
+            // Bedtime an hour from now: Home under the dusk sky with the lamp ready to light
+            // (demo recordings of the ceremony, whatever the time of day).
+            let bed = calendar.dateComponents([.hour, .minute], from: now.addingTimeInterval(3600))
+            let bedtime = ClockTime(hour: bed.hour!, minute: bed.minute!)
+            let wake = calendar.dateComponents([.hour, .minute], from: now.addingTimeInterval(9 * 3600))
+            state.schedule = SleepSchedule(bedtime: bedtime, wake: ClockTime(hour: wake.hour!, minute: wake.minute!))
         case "morning":
             // Last night is the one just ended: its morning hasn't been seen, and it built something.
             if var last = state.recentNights.first {

@@ -21,7 +21,10 @@ scripts/app-store-screenshots.sh                     # 6.9″ App Store set → 
   surface gallery (every widget and Live Activity view, with a red night-mode toggle).
 - StandBy doesn't exist in the Simulator; lock it (⌘L) to see the Live Activity on the Lock Screen.
 - Simulator touches from tools are unreliable inside sheets (they dismiss them); open screens with
-  `-showcase <fresh|grown|morning|night> -screen <settings|world|log|tips|onboarding step>` instead.
+  `-showcase <fresh|grown|dusk|morning|night> -screen <settings|world|log|tips|onboarding step>` instead
+  (`dusk` puts bedtime an hour away, for filming the lighting at dusk). With a night lit,
+  `xcrun simctl openurl <udid> nightstand://debug/lamp/<flicker|dim|dark>` changes the lamp
+  (DEBUG builds only).
 
 ## Layout and who may link what
 - `Packages/NightstandKit/Sources/NightstandCore`: rules, models, constants (`GameConstants.swift`),
